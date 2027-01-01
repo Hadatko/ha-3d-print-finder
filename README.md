@@ -1,226 +1,233 @@
+<div align="center">
+
+<img src="custom_components/ha_3d_print_finder/brand/icon@2x.png" width="96" alt="">
+
 # 3D Print Finder
 
-[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-%F0%9F%8D%BA-yellow?style=for-the-badge&logo=buy-me-a-coffee)](https://www.buymeacoffee.com/hadatko)
+**Search seven 3D model sites at once, in Home Assistant or in any browser.**
 
-Search several 3D model sites at once, from the Home Assistant sidebar or from any browser on your home network. Tick the sites, type what you need, and get one list of results.
+<a href="https://www.buymeacoffee.com/hadatko"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a>
 
-![Search results from three sites in Home Assistant](docs/images/results.png)
+</div>
 
-- One search over seven sites, with pictures, licences, likes and downloads.
-- Each browser remembers its own choice of sites.
-- Works on a phone, in light and dark themes, in English, Czech and Slovak.
-- [Works without Home Assistant](#use-it-without-home-assistant) too.
+<table>
+  <tr>
+    <th width="50%">In Home Assistant</th>
+    <th width="50%">Without Home Assistant</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/results.png" alt="Search results in the Home Assistant panel"></td>
+    <td><img src="docs/images/web.png" alt="The same search on the web page"></td>
+  </tr>
+</table>
 
-- **Open in OrcaSlicer** with one click, from the panel and from the web page. [Details](#open-in-orcaslicer)
-- **Print** on a Bambu Lab printer from the web page, through Bambuddy. [Details](#print-from-the-web-page)
+- **One search, one list.** Pictures, licences, likes and downloads from all the sites you tick.
+- **Open in OrcaSlicer** with one click.
+- **Print on a Bambu Lab printer** from the web page, through Bambuddy.
+- **Phone and computer**, light and dark. The panel speaks English, Czech and Slovak.
 
-A result opens the model on its original site. That is also the place to thank its author with a like or a boost: those belong to your own account there, so this project only takes you to the page and never gives them for you.
+Every result links to its original page. If you like a model, thank its author there with a like or a boost.
 
-## Contents
-
-[Sites](#sites) · [How it works](#how-it-works) · [Install](#install) · [Keys](#keys-for-sites) · [Without Home Assistant](#use-it-without-home-assistant) · [OrcaSlicer](#open-in-orcaslicer) · [Printing](#print-from-the-web-page) · [Update and remove](#update-and-remove) · [Security](#security-and-privacy) · [Limits](#limits) · [Troubleshooting](#troubleshooting) · [Credits](#credits)
+<br>
 
 ## Sites
 
-| Site | What you need | Note |
-|---|---|---|
-| [Printables](https://www.printables.com) | Nothing | |
-| [MakerWorld](https://makerworld.com) | Nothing | |
-| [Creality Cloud](https://www.crealitycloud.com) | Nothing | |
-| [Sketchfab](https://sketchfab.com) | Nothing | A general 3D site, so not every model is made for printing |
-| [Thingiverse](https://www.thingiverse.com) | App Token | May still refuse requests with its bot check |
-| [Cults3D](https://cults3d.com) | User name and API key | Not yet confirmed with a real key |
-| [MyMiniFactory](https://www.myminifactory.com) | API key | Not yet confirmed with a real key |
+| Site | To search you need | Opens in OrcaSlicer |
+|:--|:--|:--|
+| [Printables](https://www.printables.com) | – | – |
+| [MakerWorld](https://makerworld.com) | – | ✓ after signing in |
+| [Creality Cloud](https://www.crealitycloud.com) | – | – |
+| [Sketchfab](https://sketchfab.com) | – | – |
+| [Thingiverse](https://www.thingiverse.com) | your own key | ✓ |
+| [Cults3D](https://cults3d.com) | your own key | – |
+| [MyMiniFactory](https://www.myminifactory.com) | your own key | – |
 
-Cults3D and MyMiniFactory are built from their official API documentation and tested with stand-in replies. Against the live sites only the refusal of a wrong key was checked. If you have a key, please [say how it went](https://github.com/Hadatko/ha-3d-print-finder/issues).
+Sites without ✓ give files only on their own website.
 
-Thangs is left out. It has no public API, and its bot check refuses programs. This project does not try to get around such checks.
+> [!NOTE]
+> Thingiverse, Cults3D and MyMiniFactory have not been tried with a real key yet. If you have one, please [say how it went](https://github.com/Hadatko/ha-3d-print-finder/issues).
 
-## How it works
-
-```mermaid
-flowchart LR
-    A[Browser] --> B[Home Assistant<br>with this integration]
-    B -- access token --> C[Search service<br>model-search-mcp]
-    A2[Browser without<br>Home Assistant] -- HTTPS and password --> W[Caddy<br>optional] --> C
-    C --> D[Model sites]
-    C -. optional .-> E[Bambuddy] --> F[Bambu Lab printer]
-```
-
-- **The integration** adds the sidebar panel and passes searches on. It polls nothing: a request leaves only when you search.
-- **The search service** asks the sites and keeps their keys. It runs as a Docker container on any machine at home.
+<br>
 
 ## Install
 
-You need a machine with Docker. For the panel you also need Home Assistant 2026.3 or newer that can reach that machine.
+The search runs in a small Docker container on any machine at home. Home Assistant and the web page both use it.
 
-### 1. Search service
+### Step 1: the search service
 
 ```sh
 git clone https://github.com/Hadatko/ha-3d-print-finder.git
 cd ha-3d-print-finder/deploy
 (umask 077; openssl rand -hex 32 > search_token; mkdir state)
-sudo chown 1000:1000 search_token state   # the container runs as user 1000
-echo "BIND_ADDRESS=192.168.1.10" > .env   # the LAN address of this machine
+sudo chown 1000:1000 search_token state
+echo "BIND_ADDRESS=192.168.1.10" > .env
 docker compose up -d --build
 ```
 
-Use the machine's real address, not `0.0.0.0`. Without `BIND_ADDRESS` the service is reachable only from the machine itself.
+Replace `192.168.1.10` with the address of that machine. Do not use `0.0.0.0`.
 
-### 2. Integration
+### Step 2, with Home Assistant
 
-[![Open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Hadatko&repository=ha-3d-print-finder&category=integration)
-[![Add the integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_3d_print_finder)
+You need Home Assistant 2026.3 or newer.
 
-1. In [HACS](https://hacs.xyz), add `https://github.com/Hadatko/ha-3d-print-finder` as a custom repository of type *Integration* and download **3D Print Finder**. Without HACS, copy `custom_components/ha_3d_print_finder` to your `config/custom_components`.
-2. Restart Home Assistant.
-3. Go to **Settings → Devices & services → Add integration → 3D Print Finder** and fill in:
+1. Add this repository to [HACS](https://hacs.xyz) and download **3D Print Finder**.
 
-| Field | Value |
-|---|---|
-| Address | `http://192.168.1.10:8190/mcp`, with the address of your machine |
-| Access token | The content of `deploy/search_token` |
+   [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Hadatko&repository=ha-3d-print-finder&category=integration)
 
-**3D Print Finder** appears in the sidebar. To change the address later, use **Reconfigure** in the menu of the integration.
+2. Restart Home Assistant and add the integration.
 
-## Keys for sites
+   [![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_3d_print_finder)
 
-Thingiverse, Cults3D and MyMiniFactory answer only with a key of your own. When one is missing, the panel says so and takes administrators to the settings:
+3. Enter the address `http://192.168.1.10:8190/mcp` and the access token, which is the content of `deploy/search_token`.
 
-![The panel says which sites need a key](docs/images/notes.png)
+**3D Print Finder** is now in the sidebar.
 
-1. Create the key:
+### Step 2, without Home Assistant
 
-   | Site | Where | What to copy |
-   |---|---|---|
-   | Thingiverse | [thingiverse.com/developers](https://www.thingiverse.com/developers), create an app | App Token |
-   | Cults3D | [cults3d.com/en/api/keys](https://cults3d.com/en/api/keys) | API key, and your user name |
-   | MyMiniFactory | [myminifactory.com/settings/developer](https://www.myminifactory.com/settings/developer), create an application | API key |
-
-2. Go to **Settings → Devices & services → 3D Print Finder**, click the gear and choose the site.
-3. Paste the key. It is tried on the site first, and a wrong one is not saved.
-4. Tick the site in the panel.
-
-![Entering a Cults3D key](docs/images/key.png)
-
-The same dialog removes a saved key.
-
-## Use it without Home Assistant
-
-The search service has its own web page, in English. It can also show a model's details and comments, keep a list of saved models, and take the same keys in its settings.
-
-![The web page without Home Assistant](docs/images/web.png)
-
-The page itself has no login, so the optional `web` container puts HTTPS and a password in front of it. After [step 1](#1-search-service), in `deploy`:
+The web page has no login of its own, so this puts HTTPS and a password in front of it. Run it in `deploy`:
 
 ```sh
 mkdir -m 700 web_data
-docker run --rm -it caddy:2.11-alpine caddy hash-password   # asks for a new password
-(umask 077; nano web_users)      # one line: your name, a space, and the printed hash
+docker run --rm -it caddy:2.11-alpine caddy hash-password
+(umask 077; nano web_users)
 sudo chown 1000:1000 web_data web_users
 docker compose --profile web up -d
 ```
 
-Open `https://192.168.1.10:8191`. The browser warns once about the certificate, because it is issued by your own machine and not by a public authority.
+The second command asks for a new password and prints its hash. Put one line into `web_users`: your name, a space, and the hash.
 
-Everyone who knows the password shares the saved models and the keys.
+Then open `https://192.168.1.10:8191`. The browser warns once, because the certificate comes from your own machine.
 
-## Open in OrcaSlicer
+<br>
 
-[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) has to be installed on the computer where you click, and registered for `orcaslicer://` links. The Linux Flatpak does that by itself. Elsewhere look for *Associate web links to OrcaSlicer* in its preferences.
+## Add a key for a site
 
-| Site | Files go to OrcaSlicer |
-|---|---|
-| MakerWorld | After signing in with your Bambu account on the [web page](#use-it-without-home-assistant), in its settings |
-| Thingiverse | After adding the App Token |
-| Printables | No. It hands files only to a browser that passed its bot check. Open the model on its website |
-| Creality Cloud, Sketchfab, Cults3D, MyMiniFactory | No. They give files only on their websites |
+| Site | Where to create it |
+|:--|:--|
+| Thingiverse | [thingiverse.com/developers](https://www.thingiverse.com/developers), copy the *App Token* |
+| Cults3D | [cults3d.com/en/api/keys](https://cults3d.com/en/api/keys), you also need your user name |
+| MyMiniFactory | [myminifactory.com/settings/developer](https://www.myminifactory.com/settings/developer) |
 
-![Choosing a file to open in OrcaSlicer](docs/images/orca.png)
+- **Home Assistant:** Settings → Devices & services → 3D Print Finder → the gear. Only administrators can do it.
+- **Web page:** the gear at the top.
 
-OrcaSlicer downloads the file itself, without your login. It gets an address with a long random part that opens that one file for five minutes.
+The key is tried on the site first. A wrong one is not saved.
 
-If the address is HTTPS, OrcaSlicer has to trust its certificate. That is the case for a Home Assistant with a public certificate. With the password gate from this project, add `deploy/web_data/caddy/pki/authorities/local/root.crt` to the trusted certificates of that computer.
+<br>
 
-## Print from the web page
+## Open in OrcaSlicer and print
 
-The web page can slice an STL or 3MF and put it in the queue of a Bambu Lab printer. A separate program, [Bambuddy](https://github.com/maziggy/bambuddy), does the slicing and talks to the printer.
+<table>
+  <tr>
+    <th width="50%">Open in OrcaSlicer</th>
+    <th width="50%">Print from the web page</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/orca.png" alt="Choosing a file to open in OrcaSlicer"></td>
+    <td><img src="docs/images/print.png" alt="Time and filament are shown before the print is confirmed"></td>
+  </tr>
+</table>
 
-1. Install Bambuddy and its slicer service by [its own guide](https://github.com/maziggy/bambuddy#readme) and add your printer there. Bambuddy needs the printer in **Developer Mode**, which disconnects it from Bambu Cloud and the Bambu Handy app. Decide whether you want that first.
-2. In Bambuddy, create an API key that can read status, manage the library and queue prints, and nothing else.
-3. On the web page open the settings and enter Bambuddy's address and the key under **Printing**.
+### OrcaSlicer
 
-![Time and filament are shown before the print is confirmed](docs/images/print.png)
+Install [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) on the computer where you click. If nothing opens, look for *Associate web links to OrcaSlicer* in its preferences.
 
-Then **Print** appears next to model files, and **Print a file** at the top takes a file from your computer. You choose the printer, quality and filament, and see the time and the filament needed. Nothing prints until you confirm that the plate is empty.
+For MakerWorld, sign in with your Bambu account in the settings of the web page.
 
-- It was tested up to Bambuddy's queue. It has **not** been tried with a real printer yet.
-- A model with several filaments is only placed in Bambuddy's library. Choose the filaments and print it there.
-- Everyone who knows the password of the web page can print. AI assistants connected to the search service cannot.
+### Printing
 
-## Update and remove
+Slicing and the printer are handled by [Bambuddy](https://github.com/maziggy/bambuddy), a separate program.
 
-Update the service together with the integration. An older service refuses a search that includes a site it does not know.
+1. Install Bambuddy with its slicer service by [its guide](https://github.com/maziggy/bambuddy#readme) and add your printer.
+2. Create an API key in Bambuddy that can read status, manage the library and queue prints.
+3. Enter Bambuddy's address and the key in the settings of the web page, under **Printing**.
+
+You choose the printer, quality and filament, and see the time first. Nothing prints until you confirm that the plate is empty.
+
+> [!IMPORTANT]
+> Bambuddy needs the printer in **Developer Mode**, which disconnects it from Bambu Cloud and the Bambu Handy app.
+
+> [!NOTE]
+> Printing was tested up to Bambuddy's queue, not yet with a real printer. Models with several filaments have to be finished in Bambuddy.
+
+<br>
+
+## More
+
+<details>
+<summary><b>Update and remove</b></summary>
+
+<br>
+
+Update the service together with the integration:
 
 ```sh
 git pull
-cd deploy && docker compose up -d --build    # add --profile web if you use the web page
+cd deploy && docker compose up -d --build
 ```
 
-To remove it, delete the integration in **Settings → Devices & services**, then remove it in HACS and restart Home Assistant. On the Docker machine run `docker compose --profile web down` in `deploy` and delete the folder. That also deletes the saved keys. Revoke the keys on the sites as well.
+Add `--profile web` if you use the web page.
 
-## Security and privacy
+To remove everything:
 
+1. Delete the integration in Home Assistant, remove it in HACS and restart.
+2. Run `docker compose --profile web down` in `deploy` and delete the folder. That deletes the saved keys too.
+3. Revoke the keys on the sites.
+
+</details>
+
+<details>
+<summary><b>Security and privacy</b></summary>
+
+<br>
+
+- Keys stay in the search service, in a file only it can read. They can be replaced or removed, but not read back.
 - The access token stays in Home Assistant. The browser never gets it.
-- Site keys are kept only by the search service, in a file readable by its user alone. They can be replaced or removed, but not read back.
-- Every signed-in Home Assistant user can search and open files in OrcaSlicer. Only administrators can change keys.
-- A file address for OrcaSlicer works without a login for five minutes. Whoever gets it in that time can download that one file, and nothing else.
-- The Bambuddy key is kept the same way as the site keys.
-- Port 8190 is plain HTTP protected by the token, and keys travel over it when you save them. Keep it in your home network and do not forward it to the internet.
-- Search words go to the sites you ticked. Preview pictures load from the sites' servers straight into your browser, so those servers see its IP address.
-- Both containers run without root, with a read-only file system and no extra privileges.
+- Every signed-in Home Assistant user can search and open files. Only administrators can change keys.
+- Everyone who knows the web page's password shares its saved models and keys, and can print.
+- AI assistants connected to the search service cannot print.
+- OrcaSlicer gets a random address that opens one file for five minutes. Whoever has it in that time can download that file.
+- Port 8190 is plain HTTP protected by the token. Keep it at home and do not forward it to the internet.
+- The sites you tick see your search words. Their picture servers see your browser's IP address.
+- The containers run without root, with a read-only file system.
 
-## Limits
+</details>
+
+<details>
+<summary><b>Limits</b></summary>
+
+<br>
 
 - Printables, MakerWorld and Creality Cloud have no documented public API. The service uses the same interfaces as their websites, so a change on their side can break it.
-- MyMiniFactory cannot sort by downloads or filter by price. "Free only" drops paid models after the search, so a page can hold fewer results.
-- Keys belong to you, and so do the rules you accepted for them. Read each site's API terms when you create a key.
+- Bot checks are respected, not bypassed. That is why Thangs is missing and Printables does not give files.
+- MyMiniFactory cannot filter by price. Paid models are dropped after the search, so a page can be shorter.
+- Read each site's API terms when you create a key.
 - Licences are shown as the site reports them. Check the original page before you sell or share anything.
 
-## Troubleshooting
+</details>
+
+<details>
+<summary><b>Troubleshooting</b></summary>
+
+<br>
 
 | What you see | What to do |
-|---|---|
-| The service could not be reached | Check `docker compose ps`, and that `BIND_ADDRESS` is the address you entered |
-| The service refused this token | Copy `deploy/search_token` again. Home Assistant asks for the new one by itself |
+|:--|:--|
+| The service could not be reached | Run `docker compose ps` and check `BIND_ADDRESS` |
+| The service refused this token | Copy `deploy/search_token` again |
 | It is not the search service | The address has to end with `/mcp` |
-| A site needs a key | See [Keys for sites](#keys-for-sites) |
-| A site did not let the request through | The site's bot check. Try later, or untick it |
-| OrcaSlicer does not open | It has to be installed on the same computer and registered for `orcaslicer://` links |
-| OrcaSlicer opens but the download fails | It has to reach the same address as your browser and trust its certificate |
-| The search service is too old for this | [Update](#update-and-remove) it |
+| A site did not let the request through | It is the site's bot check. Try later |
+| The search service is too old for this | Update it |
+| OrcaSlicer opens but the download fails | It has to reach the same address as your browser and trust its certificate. For the web page, add `deploy/web_data/caddy/pki/authorities/local/root.crt` to the trusted certificates |
 
-Before you open an [issue](https://github.com/Hadatko/ha-3d-print-finder/issues), download the diagnostics from the menu of the integration. They hold no address, token, key or account name.
+Before you open an [issue](https://github.com/Hadatko/ha-3d-print-finder/issues), download the diagnostics from the menu of the integration. They hold no address, key or account name.
 
-## Roadmap
+</details>
 
-- [x] Search in Home Assistant and in a plain browser
-- [x] Open a model in OrcaSlicer
-- [x] Slice and print from the web page through Bambuddy
-- [ ] Try it with a real printer
-- [ ] Print from the Home Assistant panel, for administrators
+<details>
+<summary><b>Development</b></summary>
 
-## Credits
-
-- **[model-search-mcp](https://github.com/AdamCoulterOz/model-search-mcp)** by Adam Coulter (MIT) does all the searching, and the web page is its work too. This project runs a [fork](https://github.com/Hadatko/model-search-mcp/tree/add-cults3d-myminifactory) that adds Creality Cloud, Sketchfab, Cults3D, MyMiniFactory, the saving of keys, opening in OrcaSlicer and printing. The first two are [offered to the original](https://github.com/AdamCoulterOz/model-search-mcp/pull/5).
-- **[Caddy](https://github.com/caddyserver/caddy)** (Apache 2.0) guards the web page.
-- **[Bambuddy](https://github.com/maziggy/bambuddy)** (AGPL 3.0) slices the models and runs the printers. It is a separate program, used over its API; no code from it is included. Its slicer service is based on [orca-slicer-api](https://github.com/AFKFelix/orca-slicer-api) by AFKFelix (AGPL 3.0).
-- **[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer)** (AGPL 3.0) opens the models, and its link format is used here.
-- **[Home Assistant](https://www.home-assistant.io)** (Apache 2.0) is the home of the panel.
-
-The models and pictures in the screenshots belong to their authors, who are named on the cards. This project is not affiliated with any of the model sites.
-
-## Development
+<br>
 
 ```sh
 python3.14 -m venv .venv && . .venv/bin/activate
@@ -228,6 +235,22 @@ pip install -r requirements-test.txt
 pytest && ruff check . && ruff format --check .
 ```
 
-## License
+Still to do: a test with a real printer, and printing from the Home Assistant panel.
 
-[MIT](LICENSE)
+</details>
+
+<br>
+
+## Credits
+
+This project stands on the work of others:
+
+- **[model-search-mcp](https://github.com/AdamCoulterOz/model-search-mcp)** by Adam Coulter (MIT) does the searching, and the web page is its work too. A [fork](https://github.com/Hadatko/model-search-mcp/tree/add-cults3d-myminifactory) is used here, with four more sites, keys, OrcaSlicer and printing. Two of the sites are [offered to the original](https://github.com/AdamCoulterOz/model-search-mcp/pull/5).
+- **[Bambuddy](https://github.com/maziggy/bambuddy)** by maziggy (AGPL 3.0) slices and prints. Its slicer service is based on [orca-slicer-api](https://github.com/AFKFelix/orca-slicer-api) by AFKFelix (AGPL 3.0).
+- **[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer)** (AGPL 3.0) opens the models.
+- **[Caddy](https://github.com/caddyserver/caddy)** (Apache 2.0) guards the web page.
+- **[Home Assistant](https://www.home-assistant.io)** (Apache 2.0) is the home of the panel.
+
+Models and pictures in the screenshots belong to the authors named on them. This project is not affiliated with any of the sites.
+
+[MIT license](LICENSE)
