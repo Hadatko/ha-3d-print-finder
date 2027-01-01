@@ -18,7 +18,12 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .client import InvalidAuthError, SearchClient, SearchServiceError
+from .client import (
+    CannotConnectError,
+    InvalidAuthError,
+    SearchClient,
+    SearchServiceError,
+)
 from .const import DOMAIN
 from .websocket import async_register_commands
 
@@ -56,9 +61,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: PrintFinderConfigEntry) 
     try:
         await client.async_check()
     except InvalidAuthError as err:
-        raise ConfigEntryAuthFailed(str(err)) from err
+        raise ConfigEntryAuthFailed(
+            translation_domain=DOMAIN, translation_key="invalid_auth"
+        ) from err
+    except CannotConnectError as err:
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN, translation_key="cannot_connect"
+        ) from err
     except SearchServiceError as err:
-        raise ConfigEntryNotReady(str(err)) from err
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN, translation_key="not_search_service"
+        ) from err
     entry.runtime_data = client
 
     integration = await async_get_integration(hass, DOMAIN)

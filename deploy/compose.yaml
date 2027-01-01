@@ -10,12 +10,11 @@ services:
     # is pinned because the service has no releases and talks to undocumented
     # site APIs: an update should be a decision, tested against this integration.
     #
-    # This is a fork with Creality Cloud and Sketchfab added. Go back to the
-    # original once it has them:
-    # https://github.com/AdamCoulterOz/model-search-mcp/pull/5
+    # This is a fork with more sites and with saving of their keys. The original
+    # is https://github.com/AdamCoulterOz/model-search-mcp
     build:
-      context: https://github.com/Hadatko/model-search-mcp.git#89d2ba690e8f4a3221fe9bdfb85f415fc950e7fb
-    image: ha-3d-print-finder/model-search-mcp:89d2ba6
+      context: https://github.com/Hadatko/model-search-mcp.git#83f6a3aa7346a1c74ad49cdf4a5b79d2236d47ae
+    image: ha-3d-print-finder/model-search-mcp:83f6a3a
     restart: unless-stopped
     user: "1000:1000"
     read_only: true
@@ -23,17 +22,16 @@ services:
     security_opt: ["no-new-privileges:true"]
     environment:
       MCP_BEARER_FILE: /run/secrets/search_token
-      # Shown on the sign-in page and used for the Thingiverse callback.
-      MODEL_SEARCH_WEB_URL: http://127.0.0.1:8191
+      # Named in messages that send a person to the web page.
+      MODEL_SEARCH_WEB_URL: https://${BIND_ADDRESS:-127.0.0.1}:8191
     ports:
       # Home Assistant connects here. Every request needs the token, but the
       # traffic is plain HTTP, so keep it inside the home network.
       # Set BIND_ADDRESS to this machine's LAN address when Home Assistant runs
       # somewhere else.
       - "${BIND_ADDRESS:-127.0.0.1}:8190:3000"
-      # The service's own sign-in page. It has NO login, and whoever opens it can
-      # use the accounts saved in it. Never publish it beyond 127.0.0.1.
-      - "127.0.0.1:8191:3001"
+      # Port 3001 is the service's own web page. It has NO login, so it is not
+      # published here. The "web" service below puts a password in front of it.
     volumes:
       # Saved site sign-ins and caches. A folder rather than a named volume: the
       # image has no /state, so Docker would create the volume as root and the
@@ -42,6 +40,33 @@ services:
     secrets:
       - search_token
 
+  # Optional: use the finder in a browser without Home Assistant.
+  # Started only with: docker compose --profile web up -d
+  web:
+    profiles: [web]
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [search]
+    environment:
+      SITE_ADDRESS: ${BIND_ADDRESS:-127.0.0.1}
+      XDG_CONFIG_HOME: /tmp
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:8191:8191"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Caddy's own certificate authority, kept so the browser has to accept the
+      # certificate only once.
+      - ./web_data:/data
+    tmpfs: [/tmp]
+    secrets:
+      - web_users
+
 secrets:
   search_token:
     file: ./search_token
+  web_users:
+    file: ./web_users

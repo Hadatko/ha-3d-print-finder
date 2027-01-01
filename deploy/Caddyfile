@@ -1,0 +1,25 @@
+# Password and HTTPS in front of the search service's own web page.
+{
+	admin off
+	# The container has no browser or system store to add the authority to.
+	skip_install_trust
+	# Browsers send no server name when the address is an IP, and Caddy would not
+	# know which certificate to use.
+	default_sni {$SITE_ADDRESS}
+	# Nothing listens on port 80: there is no HTTP version to redirect from.
+	auto_https disable_redirects
+}
+
+https://{$SITE_ADDRESS}:8191 {
+	# A certificate from Caddy's own authority. Public ones are not issued for
+	# addresses inside a home network.
+	tls internal
+	basic_auth {
+		# One "name hash" per line. Without the file the container does not start.
+		import /run/secrets/web_users
+	}
+	# The service has no use for the password.
+	reverse_proxy search:3001 {
+		header_up -Authorization
+	}
+}

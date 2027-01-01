@@ -1,0 +1,77 @@
+# https://developers.home-assistant.io/docs/core/integration-quality-scale/
+rules:
+  # Bronze
+  action-setup: &no_actions
+    status: exempt
+    comment: The integration has no actions.
+  appropriate-polling:
+    status: exempt
+    comment: Nothing is polled. A search runs only when a person starts it.
+  brands: done
+  common-modules: done
+  config-flow-test-coverage: done
+  config-flow: done
+  dependency-transparency:
+    status: exempt
+    comment: No requirements beyond what Home Assistant carries.
+  docs-actions: *no_actions
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup: &no_entities
+    status: exempt
+    comment: The integration has a panel, and no devices or entities.
+  entity-unique-id: *no_entities
+  has-entity-name: *no_entities
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: *no_actions
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: *no_entities
+  integration-owner: done
+  log-when-unavailable: *no_entities
+  parallel-updates: *no_entities
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold
+  devices: *no_entities
+  diagnostics: done
+  discovery-update-info: &no_discovery
+    status: exempt
+    comment: The service does not announce itself on the network.
+  discovery: *no_discovery
+  docs-data-update: done
+  docs-examples:
+    status: exempt
+    comment: Without actions and entities there is nothing to automate.
+  docs-known-limitations: done
+  docs-supported-devices: *no_entities
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices: *no_entities
+  entity-category: *no_entities
+  entity-device-class: *no_entities
+  entity-disabled-by-default: *no_entities
+  entity-translations: *no_entities
+  exception-translations: done
+  icon-translations: *no_entities
+  reconfiguration-flow: done
+  repair-issues:
+    status: exempt
+    comment: A refused token starts reauthentication. Nothing else needs a repair.
+  stale-devices: *no_entities
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: No dependency.
+  inject-websession: done
+  strict-typing: todo

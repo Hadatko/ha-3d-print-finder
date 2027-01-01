@@ -9,7 +9,7 @@
           "token": "Access token"
         },
         "data_description": {
-          "url": "For example http://192.168.1.10:8190/mcp",
+          "url": "The address the service listens on, for example {example}",
           "token": "The content of the bearer token file created when the service was installed."
         }
       },
@@ -22,17 +22,104 @@
         "data_description": {
           "token": "The content of the bearer token file created when the service was installed."
         }
+      },
+      "reconfigure": {
+        "title": "Connection to the search service",
+        "description": "Enter the address of the service and its access token.",
+        "data": {
+          "url": "Address",
+          "token": "Access token"
+        },
+        "data_description": {
+          "url": "The address the service listens on, for example {example}",
+          "token": "The content of the bearer token file created when the service was installed."
+        }
       }
     },
     "error": {
       "invalid_url": "Enter a full address that starts with http:// or https://.",
       "invalid_auth": "The service refused this token.",
       "cannot_connect": "The service could not be reached. Check the address and that it is running.",
-      "not_search_service": "Something answered, but it is not the search service. Check that the address ends with /mcp.",
-      "unknown": "Unexpected error. See the Home Assistant log."
+      "not_search_service": "Something answered, but it is not the search service. Check that the address ends with /mcp."
     },
     "abort": {
-      "reauth_successful": "The new token was saved."
+      "reauth_successful": "The new token was saved.",
+      "reconfigure_successful": "The connection was saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Keys for model sites",
+        "description": "These sites answer only with your own key. The key is checked with the site and kept by the search service, not by Home Assistant.",
+        "menu_options": {
+          "thingiverse": "Thingiverse",
+          "cults3d": "Cults3D",
+          "myminifactory": "MyMiniFactory"
+        }
+      },
+      "thingiverse": {
+        "title": "Thingiverse",
+        "description": "Create an app at {key_page} and copy its App Token. Saved now: {saved}",
+        "data": {
+          "api_key": "App Token",
+          "remove": "Remove the saved key"
+        },
+        "data_description": {
+          "api_key": "A new key replaces the saved one.",
+          "remove": "Searching on this site stops working until you add a key again."
+        }
+      },
+      "cults3d": {
+        "title": "Cults3D",
+        "description": "Get the key at {key_page}. Saved now: {saved}",
+        "data": {
+          "username": "User name",
+          "api_key": "API key",
+          "remove": "Remove the saved key"
+        },
+        "data_description": {
+          "username": "Your Cults3D user name, not your e-mail.",
+          "api_key": "A new key replaces the saved one.",
+          "remove": "Searching on this site stops working until you add a key again."
+        }
+      },
+      "myminifactory": {
+        "title": "MyMiniFactory",
+        "description": "Get the key at {key_page}. Saved now: {saved}",
+        "data": {
+          "api_key": "API key",
+          "remove": "Remove the saved key"
+        },
+        "data_description": {
+          "api_key": "A new key replaces the saved one.",
+          "remove": "Searching on this site stops working until you add a key again."
+        }
+      }
+    },
+    "error": {
+      "required": "Fill in this field.",
+      "key_refused": "The site refused these details. Check them for typing errors.",
+      "site_unavailable": "The site did not answer, so the key was not saved. Try again later.",
+      "keys_not_supported": "The search service is too old for this. Update it first.",
+      "invalid_auth": "The search service refused the access token.",
+      "cannot_connect": "The search service could not be reached. Check that it is running.",
+      "save_failed": "The search service could not save the change."
+    },
+    "abort": {
+      "invalid_auth": "The search service refused the access token.",
+      "cannot_connect": "The search service could not be reached. Check that it is running."
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The search service refused the access token."
+    },
+    "cannot_connect": {
+      "message": "The search service could not be reached. Check that it is running."
+    },
+    "not_search_service": {
+      "message": "Something answered, but it is not the search service. Check that the address ends with /mcp."
     }
   }
 }

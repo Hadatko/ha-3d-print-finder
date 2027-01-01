@@ -25,6 +25,10 @@ class FakeService:
         # When set, this answer is sent instead of the JSON-RPC one.
         self.override: web.Response | None = None
         self.url = ""
+        # Site -> account, the way the service reports saved keys.
+        self.accounts: dict[str, str] = {}
+        self.sign_ins: list[tuple[str, str, Any]] = []
+        self.sign_in_status = 200
 
     async def handle(self, request: web.Request) -> web.Response:
         if request.headers.get("Authorization") != f"Bearer {self.token}":
@@ -35,9 +39,25 @@ class FakeService:
         self.calls.append(body)
         if body["method"] == "tools/list":
             result: dict[str, Any] = {"tools": self.tools}
+        elif body["params"]["name"] == "site_status":
+            sites = ["printables", "thingiverse", "cults3d", "myminifactory"]
+            status = [
+                {"site": site, "signedIn": site in self.accounts}
+                | ({"account": self.accounts[site]} if site in self.accounts else {})
+                for site in sites
+            ]
+            result = {"content": [], "structuredContent": {"sites": status}}
         else:
             result = {"content": [], "structuredContent": self.search}
         return web.json_response({"jsonrpc": "2.0", "id": body["id"], "result": result})
+
+    async def sign_in(self, request: web.Request) -> web.Response:
+        if request.headers.get("Authorization") != f"Bearer {self.token}":
+            return web.Response(status=401)
+        site = request.match_info["site"]
+        body = await request.json() if request.method == "POST" else None
+        self.sign_ins.append((request.method, site, body))
+        return web.json_response({}, status=self.sign_in_status)
 
 
 @pytest.fixture(autouse=True)
@@ -60,6 +80,7 @@ async def service(socket_enabled: None) -> AsyncIterator[FakeService]:
     fake = FakeService()
     app = web.Application()
     app.router.add_post("/mcp", fake.handle)
+    app.router.add_route("*", "/sign-in/{site}", fake.sign_in)
     async with TestServer(app) as server:
         fake.url = str(server.make_url("/mcp"))
         yield fake

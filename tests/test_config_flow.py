@@ -82,3 +82,20 @@ async def test_reauth(
     await hass.async_block_till_done()
     assert result["reason"] == "reauth_successful"
     assert entry.data == {"url": service.url, "token": "new-token"}
+
+
+async def test_reconfigure(
+    hass: HomeAssistant, entry: MockConfigEntry, service: FakeService
+) -> None:
+    old = MockConfigEntry(
+        domain=DOMAIN, data={"url": "http://127.0.0.1:1/mcp", "token": "old"}
+    )
+    old.add_to_hass(hass)
+    form = await old.start_reconfigure_flow(hass)
+    configure = hass.config_entries.flow.async_configure
+    result = await configure(form["flow_id"], {"url": service.url, "token": "wrong"})
+    assert result["errors"] == {"token": "invalid_auth"}
+    result = await configure(form["flow_id"], {"url": service.url, "token": TOKEN})
+    await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert old.data == {"url": service.url, "token": TOKEN}

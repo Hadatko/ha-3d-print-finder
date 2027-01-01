@@ -13,9 +13,21 @@ SITE_HOSTS: Final[dict[str, frozenset[str]]] = {
     "thingiverse": frozenset({"thingiverse.com", "www.thingiverse.com"}),
     "crealitycloud": frozenset({"crealitycloud.com", "www.crealitycloud.com"}),
     "sketchfab": frozenset({"sketchfab.com", "www.sketchfab.com"}),
+    "cults3d": frozenset({"cults3d.com", "www.cults3d.com"}),
+    "myminifactory": frozenset({"myminifactory.com", "www.myminifactory.com"}),
 }
 
-# Results per site, not per page: five sites give up to 60 cards.
+# Sites that answer only with the person's own key -> page where they get it.
+# Keys are kept by the search service, never by Home Assistant.
+KEY_SITES: Final[dict[str, str]] = {
+    "thingiverse": "https://www.thingiverse.com/developers",
+    "cults3d": "https://cults3d.com/en/api/keys",
+    "myminifactory": "https://www.myminifactory.com/settings/developer",
+}
+# The key of these sites works only together with the account's user name.
+KEY_SITES_WITH_USER: Final = frozenset({"cults3d"})
+
+# Results per site, not per page: seven sites give up to 84 cards.
 RESULTS_PER_SITE: Final = 12
 
 MAX_QUERY_LENGTH: Final = 200

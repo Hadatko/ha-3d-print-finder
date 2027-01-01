@@ -13,20 +13,25 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import aiohttp
+from yarl import URL
 
-from .const import RESULTS_PER_SITE, SITE_HOSTS
+from .const import KEY_SITES, RESULTS_PER_SITE, SITE_HOSTS
 
 # The service allows each site 20 s and retries once after at most 15 s, so a
 # slow but healthy search can take close to a minute.
 SEARCH_TIMEOUT = aiohttp.ClientTimeout(total=60)
 # Listing tools never leaves the service.
 CHECK_TIMEOUT = aiohttp.ClientTimeout(total=10)
+# Saving a key makes the service try it on the site, with at most two requests
+# of up to 20 s each.
+KEY_TIMEOUT = aiohttp.ClientTimeout(total=45)
 
 # A page of results is tens of kB. The cap keeps a wrong URL that streams
 # endless data from filling Home Assistant's memory.
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 
 SEARCH_TOOL = "search_models"
+STATUS_TOOL = "site_status"
 
 
 class SearchServiceError(Exception):
@@ -39,6 +44,18 @@ class CannotConnectError(SearchServiceError):
 
 class InvalidAuthError(SearchServiceError):
     """The service refused the access token."""
+
+
+class KeyRefusedError(SearchServiceError):
+    """The site did not accept the key."""
+
+
+class SiteUnavailableError(SearchServiceError):
+    """The site did not answer, so the key could not be checked."""
+
+
+class KeysNotSupportedError(SearchServiceError):
+    """The service is too old to take keys for this site."""
 
 
 class SearchClient:
@@ -86,6 +103,68 @@ class SearchClient:
         if result.get("isError") or not isinstance(data, dict):
             raise SearchServiceError("The search failed in the service")
         return _clean_search(data)
+
+    async def async_key_accounts(self) -> dict[str, str | None]:
+        """Return the account saved for each site that needs a key, None without one."""
+        result = await self._rpc(
+            "tools/call", {"name": STATUS_TOOL, "arguments": {}}, CHECK_TIMEOUT
+        )
+        data = result.get("structuredContent")
+        sites = data.get("sites") if isinstance(data, dict) else None
+        if not isinstance(sites, list):
+            raise SearchServiceError("The service sent an unexpected status")
+        accounts: dict[str, str | None] = dict.fromkeys(KEY_SITES)
+        for site in sites:
+            if (
+                isinstance(site, dict)
+                and site.get("site") in KEY_SITES
+                and site.get("signedIn") is True
+            ):
+                accounts[site["site"]] = _text(site.get("account")) or site["site"]
+        return accounts
+
+    async def async_save_key(
+        self, site: str, key: str, user: str | None = None
+    ) -> None:
+        """Give the service a key. It checks the key with the site first."""
+        body = {"key": key}
+        if user is not None:
+            body["user"] = user
+        await self._sign_in("POST", site, body)
+
+    async def async_remove_key(self, site: str) -> None:
+        """Make the service forget the key of a site."""
+        await self._sign_in("DELETE", site)
+
+    async def _sign_in(
+        self, method: str, site: str, body: dict[str, str] | None = None
+    ) -> None:
+        # /mcp -> /sign-in/<site>
+        url = URL(self._url).join(URL(f"sign-in/{site}"))
+        try:
+            async with self._session.request(
+                method,
+                url,
+                json=body,
+                headers={"Authorization": f"Bearer {self._token}"},
+                timeout=KEY_TIMEOUT,
+                # A redirect could carry the key to a different server.
+                allow_redirects=False,
+            ) as response:
+                status = response.status
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise CannotConnectError("The service could not be reached") from err
+        if status == HTTPStatus.OK:
+            return
+        if status in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
+            raise InvalidAuthError("The access token was refused")
+        if status == HTTPStatus.UNPROCESSABLE_ENTITY:
+            raise KeyRefusedError("The site refused the key")
+        if status == HTTPStatus.BAD_GATEWAY:
+            raise SiteUnavailableError("The site did not answer")
+        if status == HTTPStatus.NOT_FOUND:
+            raise KeysNotSupportedError("The service does not take this key")
+        raise SearchServiceError(f"The service answered {status}")
 
     async def _rpc(
         self, method: str, params: dict[str, Any], limit: aiohttp.ClientTimeout

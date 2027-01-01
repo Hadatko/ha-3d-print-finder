@@ -7,3 +7,7 @@ deploy/search_token
 # Saved site sign-ins and caches.
 deploy/state/
 deploy/.env
+# Names and password hashes for the web page, and its certificates.
+deploy/web_users
+deploy/web_data/
+.coverage

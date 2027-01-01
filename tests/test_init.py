@@ -9,12 +9,15 @@ from pytest_homeassistant_custom_component.typing import (
 
 from custom_components.ha_3d_print_finder import PANEL_URL_PATH, STATIC_URL
 from custom_components.ha_3d_print_finder.const import DOMAIN
+from custom_components.ha_3d_print_finder.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
-from .conftest import FakeService
+from .conftest import TOKEN, FakeService
 
 SEARCH = {
     "type": f"{DOMAIN}/search",
@@ -133,3 +136,20 @@ async def test_search_failures(
     await hass.config_entries.async_unload(entry.entry_id)
     await ws.send_json_auto_id(SEARCH)
     assert (await ws.receive_json())["error"]["code"] == "not_loaded"
+
+
+async def test_diagnostics_hold_nothing_private(
+    hass: HomeAssistant, entry: MockConfigEntry, service: FakeService
+) -> None:
+    service.accounts = {"cults3d": "maker"}
+    await _setup(hass, entry)
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data["key_saved"] == {
+        "thingiverse": False,
+        "cults3d": True,
+        "myminifactory": False,
+    }
+    assert all(word not in str(data) for word in ("maker", TOKEN, service.url))
+    service.token = "changed"
+    data = await async_get_config_entry_diagnostics(hass, entry)
+    assert data == {"service": "InvalidAuthError"}

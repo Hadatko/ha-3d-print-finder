@@ -10,13 +10,17 @@ const SITES = [
   { id: "crealitycloud", name: "Creality Cloud" },
   { id: "thingiverse", name: "Thingiverse" },
   { id: "sketchfab", name: "Sketchfab" },
+  { id: "cults3d", name: "Cults3D" },
+  { id: "myminifactory", name: "MyMiniFactory" },
 ];
 
-// Thingiverse answers only after a token is added to the search service, so a
-// fresh install starts without it instead of starting with an error. Sketchfab
+// Thingiverse, Cults3D and MyMiniFactory answer only after a key is added, so a
+// fresh install starts without them instead of starting with an error. Sketchfab
 // is off because it is a general 3D site and many of its models do not print.
 const DEFAULT_SITES = ["printables", "makerworld", "crealitycloud"];
 const STORAGE_KEY = "ha-3d-print-finder";
+// Home Assistant's page of this integration, where "Configure" takes the keys.
+const SETTINGS_PATH = "/config/integrations/integration/ha_3d_print_finder";
 
 const TEXT = {
   en: {
@@ -36,8 +40,9 @@ const TEXT = {
     downloads: "Downloads",
     paid: "Paid",
     nsfw: "18+",
+    settings: "Open settings",
     open: "Opens {site} in a new tab",
-    site_needs_sign_in: "{site} needs a sign-in in the search service.",
+    site_needs_sign_in: "{site} needs a key. An administrator adds it in the settings of this integration.",
     site_blocked: "{site} did not let the request through (bot check).",
     site_rate_limited: "{site} is limiting requests. Try again in a while.",
     site_error: "{site} did not answer.",
@@ -63,8 +68,9 @@ const TEXT = {
     downloads: "Stažení",
     paid: "Placené",
     nsfw: "18+",
+    settings: "Otevřít nastavení",
     open: "Otevře {site} na nové kartě",
-    site_needs_sign_in: "{site} vyžaduje přihlášení ve vyhledávací službě.",
+    site_needs_sign_in: "{site} vyžaduje klíč. Přidá ho správce v nastavení této integrace.",
     site_blocked: "{site} dotaz nepustil (ochrana proti robotům).",
     site_rate_limited: "{site} omezuje počet dotazů. Zkuste to za chvíli.",
     site_error: "{site} neodpověděl.",
@@ -90,8 +96,9 @@ const TEXT = {
     downloads: "Stiahnutia",
     paid: "Platené",
     nsfw: "18+",
+    settings: "Otvoriť nastavenia",
     open: "Otvorí {site} na novej karte",
-    site_needs_sign_in: "{site} vyžaduje prihlásenie vo vyhľadávacej službe.",
+    site_needs_sign_in: "{site} vyžaduje kľúč. Pridá ho správca v nastavení tejto integrácie.",
     site_blocked: "{site} dotaz nepustil (ochrana proti robotom).",
     site_rate_limited: "{site} obmedzuje počet dotazov. Skúste to o chvíľu.",
     site_error: "{site} neodpovedal.",
@@ -119,9 +126,8 @@ fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; m
 legend { float: left; margin-right: 20px; padding: 0; color: var(--secondary-text-color); }
 label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--primary-color); }
-.free { padding-left: 20px; border-left: 1px solid var(--divider-color); }
 .notes { margin: 16px 0 0; padding: 12px 16px; border-radius: 8px; background: var(--secondary-background-color); border-left: 4px solid var(--warning-color, #ffa600); }
-.notes p { margin: 0; } .notes p + p { margin-top: 4px; }
+.notes p { margin: 0; } .notes a { color: var(--primary-color); } .notes p + p { margin-top: 4px; }
 .message { padding: 48px 16px; text-align: center; color: var(--secondary-text-color); }
 .message.error { color: var(--error-color); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 16px; }
@@ -145,7 +151,6 @@ input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(-
   main { padding: 8px; } form { padding: 12px; } button.go { padding: 0 16px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
   legend { float: none; width: 100%; }
-  .free { padding-left: 0; border-left: 0; }
 }
 `;
 
@@ -231,8 +236,9 @@ class PrintFinderPanel extends HTMLElement {
         {},
         el("legend", { textContent: this.#t("sites") }),
         ...boxes.map((box, i) => el("label", {}, box, SITES[i].name)),
-        el("label", { className: "free" }, free, this.#t("free")),
       ),
+      // On its own line, so it does not read as one more site.
+      el("label", {}, free, this.#t("free")),
     );
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -322,7 +328,11 @@ class PrintFinderPanel extends HTMLElement {
     else grid.replaceChildren(...cards);
 
     const failed = result.sites.filter((site) => !site.ok);
-    notes.replaceChildren(...failed.map((site) => el("p", { textContent: this.#siteError(site) })));
+    notes.replaceChildren(...failed.map((site) => el("p", {}, this.#siteError(site))));
+    // Only administrators can open that page.
+    if (this.#hass.user?.is_admin && failed.some((site) => site.error === "needs_sign_in")) {
+      notes.append(el("p", {}, el("a", { href: SETTINGS_PATH, textContent: this.#t("settings") })));
+    }
     notes.hidden = !failed.length;
 
     grid.hidden = !grid.childElementCount;

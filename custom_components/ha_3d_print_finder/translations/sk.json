@@ -9,7 +9,7 @@
           "token": "Prístupový token"
         },
         "data_description": {
-          "url": "Napríklad http://192.168.1.10:8190/mcp",
+          "url": "Adresa, na ktorej služba počúva, napríklad {example}",
           "token": "Obsah súboru s tokenom, ktorý vznikol pri inštalácii služby."
         }
       },
@@ -22,17 +22,104 @@
         "data_description": {
           "token": "Obsah súboru s tokenom, ktorý vznikol pri inštalácii služby."
         }
+      },
+      "reconfigure": {
+        "title": "Pripojenie k vyhľadávacej službe",
+        "description": "Zadajte adresu služby a jej prístupový token.",
+        "data": {
+          "url": "Adresa",
+          "token": "Prístupový token"
+        },
+        "data_description": {
+          "url": "Adresa, na ktorej služba počúva, napríklad {example}",
+          "token": "Obsah súboru s tokenom, ktorý vznikol pri inštalácii služby."
+        }
       }
     },
     "error": {
       "invalid_url": "Zadajte celú adresu, ktorá začína http:// alebo https://.",
       "invalid_auth": "Služba tento token odmietla.",
       "cannot_connect": "Služba nie je dostupná. Skontrolujte adresu a či beží.",
-      "not_search_service": "Na adrese niečo odpovedá, ale nie je to vyhľadávacia služba. Skontrolujte, že adresa končí /mcp.",
-      "unknown": "Neočakávaná chyba. Podrobnosti sú v protokole Home Assistanta."
+      "not_search_service": "Na adrese niečo odpovedá, ale nie je to vyhľadávacia služba. Skontrolujte, že adresa končí /mcp."
     },
     "abort": {
-      "reauth_successful": "Nový token je uložený."
+      "reauth_successful": "Nový token je uložený.",
+      "reconfigure_successful": "Pripojenie bolo uložené."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kľúče k stránkam s modelmi",
+        "description": "Tieto stránky odpovedajú len s vaším vlastným kľúčom. Kľúč sa overí priamo na stránke a uloží ho vyhľadávacia služba, nie Home Assistant.",
+        "menu_options": {
+          "thingiverse": "Thingiverse",
+          "cults3d": "Cults3D",
+          "myminifactory": "MyMiniFactory"
+        }
+      },
+      "thingiverse": {
+        "title": "Thingiverse",
+        "description": "Na {key_page} vytvorte aplikáciu a skopírujte jej App Token. Teraz uložené: {saved}",
+        "data": {
+          "api_key": "App Token",
+          "remove": "Odstrániť uložený kľúč"
+        },
+        "data_description": {
+          "api_key": "Nový kľúč nahradí uložený.",
+          "remove": "Hľadanie na tejto stránke nebude fungovať, kým kľúč znova nepridáte."
+        }
+      },
+      "cults3d": {
+        "title": "Cults3D",
+        "description": "Kľúč získate na {key_page}. Teraz uložené: {saved}",
+        "data": {
+          "username": "Používateľské meno",
+          "api_key": "API kľúč",
+          "remove": "Odstrániť uložený kľúč"
+        },
+        "data_description": {
+          "username": "Vaše používateľské meno na Cults3D, nie e-mail.",
+          "api_key": "Nový kľúč nahradí uložený.",
+          "remove": "Hľadanie na tejto stránke nebude fungovať, kým kľúč znova nepridáte."
+        }
+      },
+      "myminifactory": {
+        "title": "MyMiniFactory",
+        "description": "Kľúč získate na {key_page}. Teraz uložené: {saved}",
+        "data": {
+          "api_key": "API kľúč",
+          "remove": "Odstrániť uložený kľúč"
+        },
+        "data_description": {
+          "api_key": "Nový kľúč nahradí uložený.",
+          "remove": "Hľadanie na tejto stránke nebude fungovať, kým kľúč znova nepridáte."
+        }
+      }
+    },
+    "error": {
+      "required": "Vyplňte toto pole.",
+      "key_refused": "Stránka údaje odmietla. Skontrolujte preklepy.",
+      "site_unavailable": "Stránka neodpovedala, kľúč preto nebol uložený. Skúste to neskôr.",
+      "keys_not_supported": "Vyhľadávacia služba je na to príliš stará. Najprv ju aktualizujte.",
+      "invalid_auth": "Vyhľadávacia služba odmietla prístupový token.",
+      "cannot_connect": "Vyhľadávacia služba nie je dostupná. Skontrolujte, či beží.",
+      "save_failed": "Vyhľadávacia služba zmenu neuložila."
+    },
+    "abort": {
+      "invalid_auth": "Vyhľadávacia služba odmietla prístupový token.",
+      "cannot_connect": "Vyhľadávacia služba nie je dostupná. Skontrolujte, či beží."
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Vyhľadávacia služba odmietla prístupový token."
+    },
+    "cannot_connect": {
+      "message": "Vyhľadávacia služba nie je dostupná. Skontrolujte, či beží."
+    },
+    "not_search_service": {
+      "message": "Na adrese niečo odpovedá, ale nie je to vyhľadávacia služba. Skontrolujte, že adresa končí /mcp."
     }
   }
 }
