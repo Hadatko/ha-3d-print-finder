@@ -28,6 +28,7 @@ from .const import (
     MAX_ID_LENGTH,
     MAX_QUERY_LENGTH,
     SITE_HOSTS,
+    SORT_ORDERS,
 )
 from .http import OPEN_URL
 
@@ -57,6 +58,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
             [vol.In(list(SITE_HOSTS))], vol.Length(min=1), vol.Unique()
         ),
         vol.Optional("free_only", default=False): bool,
+        vol.Optional("sort", default=SORT_ORDERS[0]): vol.In(SORT_ORDERS),
         vol.Optional("cursor"): vol.All(str, vol.Length(max=MAX_CURSOR_LENGTH)),
     }
 )
@@ -73,6 +75,7 @@ async def ws_search(
             msg["query"],
             msg["sites"],
             free_only=msg["free_only"],
+            sort=msg["sort"],
             cursor=msg.get("cursor"),
         )
 

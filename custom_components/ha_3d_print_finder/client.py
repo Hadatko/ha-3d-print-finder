@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 import aiohttp
 from yarl import URL
 
-from .const import KEY_SITES, RESULTS_PER_SITE, SITE_HOSTS
+from .const import KEY_SITES, RESULTS_PER_SITE, SITE_HOSTS, SORT_ORDERS
 
 # The service allows each site 20 s and retries once after at most 15 s, so a
 # slow but healthy search can take close to a minute.
@@ -101,6 +101,7 @@ class SearchClient:
         sites: list[str],
         *,
         free_only: bool = False,
+        sort: str = SORT_ORDERS[0],
         cursor: str | None = None,
     ) -> dict[str, Any]:
         """Search the chosen sites and return cleaned results."""
@@ -109,6 +110,7 @@ class SearchClient:
             "sites": sites,
             "limit": RESULTS_PER_SITE,
             "free_only": free_only,
+            "sort": sort,
             # Matching duplicates loads every model's details, which adds up to
             # 8 s per search and many more requests to the sites.
             "combine_duplicates": False,

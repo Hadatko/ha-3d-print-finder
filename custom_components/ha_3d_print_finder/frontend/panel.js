@@ -20,6 +20,11 @@ const SITES = [
 const DEFAULT_SITES = ["printables", "makerworld", "crealitycloud"];
 // Sites that hand their files over. The same list is in const.py.
 const FILE_SITES = ["makerworld", "thingiverse"];
+const SORTS = ["relevance", "popular", "newest"];
+// Their search has no sort option the service knows of, and ignores the choice.
+const UNSORTED_SITES = ["makerworld", "crealitycloud"];
+// Time to tick several boxes before the sites are asked again.
+const REFRESH_DELAY_MS = 700;
 const STORAGE_KEY = "ha-3d-print-finder";
 // Home Assistant's page of this integration, where "Configure" takes the keys.
 const SETTINGS_PATH = "/config/integrations/integration/ha_3d_print_finder";
@@ -31,6 +36,11 @@ const TEXT = {
     search: "Search",
     sites: "Search on",
     free: "Free only",
+    sort: "Sort",
+    sort_relevance: "Best match",
+    sort_popular: "Popular",
+    sort_newest: "Newest",
+    no_sort: "Not sorted: {sites}. These sites keep their own order.",
     start: "Type what you are looking for and choose the sites to search.",
     pick: "Choose at least one site.",
     empty: "Nothing found. Try fewer or different words.",
@@ -71,6 +81,11 @@ const TEXT = {
     search: "Hledat",
     sites: "Hledat na",
     free: "Jen zdarma",
+    sort: "Řadit",
+    sort_relevance: "Nejlepší shoda",
+    sort_popular: "Oblíbené",
+    sort_newest: "Nejnovější",
+    no_sort: "Bez řazení: {sites}. Tyto stránky mají vlastní pořadí.",
     start: "Napište, co hledáte, a vyberte stránky k prohledání.",
     pick: "Vyberte alespoň jednu stránku.",
     empty: "Nic nenalezeno. Zkuste méně slov nebo jiná slova.",
@@ -111,6 +126,11 @@ const TEXT = {
     search: "Hľadať",
     sites: "Hľadať na",
     free: "Len zadarmo",
+    sort: "Zoradiť",
+    sort_relevance: "Najlepšia zhoda",
+    sort_popular: "Obľúbené",
+    sort_newest: "Najnovšie",
+    no_sort: "Bez zoradenia: {sites}. Tieto stránky majú vlastné poradie.",
     start: "Napíšte, čo hľadáte, a vyberte stránky na prehľadanie.",
     pick: "Vyberte aspoň jednu stránku.",
     empty: "Nič sa nenašlo. Skúste menej slov alebo iné slová.",
@@ -164,6 +184,9 @@ fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; m
 legend { float: left; margin-right: 20px; padding: 0; color: var(--secondary-text-color); }
 label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--primary-color); }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+select { height: 40px; padding: 0 8px; font: inherit; color: inherit; background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; }
+.hint { font-size: 13px; color: var(--secondary-text-color); }
 .notes { margin: 16px 0 0; padding: 12px 16px; border-radius: 8px; background: var(--secondary-background-color); border-left: 4px solid var(--warning-color, #ffa600); }
 .notes p { margin: 0; } .notes a, .thanks a { color: var(--primary-color); } .notes p + p { margin-top: 4px; }
 .message { padding: 48px 16px; text-align: center; color: var(--secondary-text-color); }
@@ -219,10 +242,10 @@ function loadChoice() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     const known = SITES.map((site) => site.id).filter((id) => saved.sites.includes(id));
-    return { sites: known, free: saved.free === true };
+    return { sites: known, free: saved.free === true, sort: SORTS.includes(saved.sort) ? saved.sort : SORTS[0] };
   } catch {
     // Nothing saved yet, storage is blocked, or an older shape: use defaults.
-    return { sites: [...DEFAULT_SITES], free: false };
+    return { sites: [...DEFAULT_SITES], free: false, sort: SORTS[0] };
   }
 }
 
@@ -237,6 +260,9 @@ class PrintFinderPanel extends HTMLElement {
   // Goes up with every new search. An answer that carries an older number
   // belongs to a search the person has already replaced, and is dropped.
   #run = 0;
+  // Whether the page shows a search that a changed filter should repeat.
+  #searched = false;
+  #refresh;
 
   // Home Assistant sets this on every state change in the house, many times a
   // second. Only the menu button needs each one; the page is drawn again only
@@ -256,6 +282,10 @@ class PrintFinderPanel extends HTMLElement {
     if (this.#hass && !this.#ui) this.#render();
   }
 
+  disconnectedCallback() {
+    clearTimeout(this.#refresh);
+  }
+
   #t(key, values = {}) {
     const table = TEXT[(this.#hass.language || "en").split("-")[0]] || TEXT.en;
     return (table[key] ?? TEXT.en[key]).replace(/\{(\w+)\}/g, (_, name) => values[name]);
@@ -263,6 +293,8 @@ class PrintFinderPanel extends HTMLElement {
 
   #render() {
     this.#run++;
+    this.#searched = false;
+    clearTimeout(this.#refresh);
     this.#language = this.#hass.language;
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
 
@@ -276,11 +308,15 @@ class PrintFinderPanel extends HTMLElement {
 
     const boxes = SITES.map((site) => {
       const box = el("input", { type: "checkbox", value: site.id, checked: this.#choice.sites.includes(site.id) });
-      box.addEventListener("change", () => this.#saveChoice());
+      box.addEventListener("change", () => this.#filterChanged());
       return box;
     });
     const free = el("input", { type: "checkbox", checked: this.#choice.free });
-    free.addEventListener("change", () => this.#saveChoice());
+    free.addEventListener("change", () => this.#filterChanged());
+    const sort = el("select", {}, ...SORTS.map((id) => el("option", { value: id, textContent: this.#t(`sort_${id}`) })));
+    sort.value = this.#choice.sort;
+    sort.addEventListener("change", () => this.#filterChanged());
+    const hint = el("span", { className: "hint" });
 
     const form = el(
       "form",
@@ -293,7 +329,7 @@ class PrintFinderPanel extends HTMLElement {
         ...boxes.map((box, i) => el("label", {}, box, SITES[i].name)),
       ),
       // On its own line, so it does not read as one more site.
-      el("label", {}, free, this.#t("free")),
+      el("div", { className: "filters" }, el("label", {}, free, this.#t("free")), el("label", {}, this.#t("sort"), sort), hint),
     );
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -308,18 +344,33 @@ class PrintFinderPanel extends HTMLElement {
     const more = el("div", { className: "more", hidden: true });
     const thanks = el("p", { className: "thanks", hidden: true, textContent: this.#t("thanks") });
 
-    this.#ui = { input, boxes, free, notes, message, grid, more, thanks };
+    this.#ui = { input, boxes, free, sort, hint, notes, message, grid, more, thanks };
     root.replaceChildren(
       el("style", { textContent: STYLE }),
       el("header", {}, this.#menu, el("h1", { textContent: this.#t("title") })),
       el("main", {}, form, notes, message, grid, thanks, more),
     );
+    this.#showHint();
+  }
+
+  #showHint() {
+    const names = this.#choice.sort === SORTS[0] ? [] : UNSORTED_SITES.filter((id) => this.#choice.sites.includes(id)).map((id) => this.#siteName(id));
+    this.#ui.hint.textContent = names.length ? this.#t("no_sort", { sites: names.join(", ") }) : "";
+  }
+
+  #filterChanged() {
+    this.#saveChoice();
+    this.#showHint();
+    clearTimeout(this.#refresh);
+    // Repeats the last search, not a text that is still being typed.
+    if (this.#searched) this.#refresh = setTimeout(() => this.#start(), REFRESH_DELAY_MS);
   }
 
   #saveChoice() {
     this.#choice = {
       sites: this.#ui.boxes.filter((box) => box.checked).map((box) => box.value),
       free: this.#ui.free.checked,
+      sort: this.#ui.sort.value,
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#choice));
@@ -338,6 +389,12 @@ class PrintFinderPanel extends HTMLElement {
   #search() {
     this.#query = this.#ui.input.value.trim();
     if (!this.#query) return this.#ui.input.focus();
+    return this.#start();
+  }
+
+  #start() {
+    clearTimeout(this.#refresh);
+    this.#searched = true;
     if (!this.#choice.sites.length) {
       this.#run++;
       this.#ui.grid.hidden = this.#ui.thanks.hidden = this.#ui.more.hidden = this.#ui.notes.hidden = true;
@@ -345,7 +402,7 @@ class PrintFinderPanel extends HTMLElement {
     }
     // The choice is copied, so "more results" continues the search that was
     // made even if the boxes have been changed since.
-    return this.#load({ query: this.#query, sites: [...this.#choice.sites], free_only: this.#choice.free });
+    return this.#load({ query: this.#query, sites: [...this.#choice.sites], free_only: this.#choice.free, sort: this.#choice.sort });
   }
 
   async #load(request, cursor) {

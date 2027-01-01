@@ -31,6 +31,9 @@ KEY_SITES_WITH_USER: Final = frozenset({"cults3d"})
 # signed in or added a key. The others give files only on their own website.
 FILE_SITES: Final = ("makerworld", "thingiverse")
 
+# The first one is the default.
+SORT_ORDERS: Final = ("relevance", "popular", "newest")
+
 # Results per site, not per page: seven sites give up to 84 cards.
 RESULTS_PER_SITE: Final = 12
 

@@ -44,12 +44,13 @@ async def test_search_sends_choice_and_returns_models(
         "next": "abc",
     }
     result = await client.async_search(
-        "benchy", ["printables"], free_only=True, cursor="prev"
+        "benchy", ["printables"], free_only=True, sort="newest", cursor="prev"
     )
     sent = service.calls[0]["params"]["arguments"]
     assert sent["query"] == "benchy"
     assert sent["sites"] == ["printables"]
     assert sent["free_only"] is True
+    assert sent["sort"] == "newest"
     assert sent["cursor"] == "prev"
     assert result["results"][0] == {
         "site": "printables",

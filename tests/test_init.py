@@ -86,6 +86,7 @@ async def test_search_as_ordinary_user(
     assert answer["success"]
     assert answer["result"] == {"results": [], "sites": [], "next": None}
     assert service.calls[-1]["params"]["arguments"]["query"] == "benchy"
+    assert service.calls[-1]["params"]["arguments"]["sort"] == "relevance"
 
 
 @pytest.mark.parametrize(
@@ -95,6 +96,7 @@ async def test_search_as_ordinary_user(
         {"query": "x" * 201},
         {"sites": []},
         {"sites": ["elsewhere"]},
+        {"sort": "cheapest"},
         {"cursor": "x" * 2001},
     ],
 )

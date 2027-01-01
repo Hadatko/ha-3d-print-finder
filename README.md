@@ -21,7 +21,7 @@
   </tr>
 </table>
 
-- **One search, one list.** Pictures, licences, likes and downloads from all the sites you tick.
+- **One search, one list.** Pictures, licences, likes and downloads from all the sites you tick. Sort by popularity or date, or keep only free models.
 - **Open in OrcaSlicer** with one click.
 - **Print on a Bambu Lab printer** from the web page, through Bambuddy.
 - **Phone and computer**, light and dark. The panel speaks English, Czech and Slovak.
@@ -200,6 +200,7 @@ To remove everything:
 
 - Printables, MakerWorld and Creality Cloud have no documented public API. The service uses the same interfaces as their websites, so a change on their side can break it.
 - Bot checks are respected, not bypassed. That is why Thangs is missing and Printables does not give files.
+- MakerWorld and Creality Cloud cannot be sorted. Their results keep the order of the site.
 - MyMiniFactory cannot filter by price. Paid models are dropped after the search, so a page can be shorter.
 - Read each site's API terms when you create a key.
 - Licences are shown as the site reports them. Check the original page before you sell or share anything.
