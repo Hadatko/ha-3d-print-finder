@@ -11,9 +11,11 @@ SITE_HOSTS: Final[dict[str, frozenset[str]]] = {
     "printables": frozenset({"printables.com", "www.printables.com"}),
     "makerworld": frozenset({"makerworld.com", "www.makerworld.com"}),
     "thingiverse": frozenset({"thingiverse.com", "www.thingiverse.com"}),
+    "crealitycloud": frozenset({"crealitycloud.com", "www.crealitycloud.com"}),
+    "sketchfab": frozenset({"sketchfab.com", "www.sketchfab.com"}),
 }
 
-# Results per site, not per page: three sites give up to 36 cards.
+# Results per site, not per page: five sites give up to 60 cards.
 RESULTS_PER_SITE: Final = 12
 
 MAX_QUERY_LENGTH: Final = 200

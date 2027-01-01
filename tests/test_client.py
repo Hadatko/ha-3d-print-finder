@@ -68,6 +68,23 @@ async def test_search_sends_choice_and_returns_models(
 
 
 @pytest.mark.parametrize(
+    ("site", "url"),
+    [
+        ("makerworld", "https://makerworld.com/en/models/40146-benchy"),
+        ("thingiverse", "https://www.thingiverse.com/thing:763622"),
+        ("crealitycloud", "https://www.crealitycloud.com/model-detail/benchy"),
+        ("sketchfab", "https://sketchfab.com/models/a4d9ebd192ea4fea9c19a8ac45e7818c"),
+    ],
+)
+async def test_links_of_every_site_are_kept(
+    client: SearchClient, service: FakeService, site: str, url: str
+) -> None:
+    service.search = {"results": [MODEL | {"site": site, "url": url}], "sites": []}
+    result = await client.async_search("x", [site])
+    assert result["results"][0]["url"] == url
+
+
+@pytest.mark.parametrize(
     "change",
     [
         {"url": "javascript:alert(1)"},

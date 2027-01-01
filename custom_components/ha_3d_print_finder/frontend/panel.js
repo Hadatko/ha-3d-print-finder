@@ -7,12 +7,15 @@
 const SITES = [
   { id: "printables", name: "Printables" },
   { id: "makerworld", name: "MakerWorld" },
+  { id: "crealitycloud", name: "Creality Cloud" },
   { id: "thingiverse", name: "Thingiverse" },
+  { id: "sketchfab", name: "Sketchfab" },
 ];
 
 // Thingiverse answers only after a token is added to the search service, so a
-// fresh install starts without it instead of starting with an error.
-const DEFAULT_SITES = ["printables", "makerworld"];
+// fresh install starts without it instead of starting with an error. Sketchfab
+// is off because it is a general 3D site and many of its models do not print.
+const DEFAULT_SITES = ["printables", "makerworld", "crealitycloud"];
 const STORAGE_KEY = "ha-3d-print-finder";
 
 const TEXT = {

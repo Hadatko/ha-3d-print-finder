@@ -9,9 +9,13 @@ services:
     # The project publishes no image, so it is built from its source. The commit
     # is pinned because the service has no releases and talks to undocumented
     # site APIs: an update should be a decision, tested against this integration.
+    #
+    # This is a fork with Creality Cloud and Sketchfab added. Go back to the
+    # original once it has them:
+    # https://github.com/AdamCoulterOz/model-search-mcp/pull/5
     build:
-      context: https://github.com/AdamCoulterOz/model-search-mcp.git#0910ecbc4bdca92d3e3576e2e5462a08b2db450c
-    image: ha-3d-print-finder/model-search-mcp:0910ecb
+      context: https://github.com/Hadatko/model-search-mcp.git#89d2ba690e8f4a3221fe9bdfb85f415fc950e7fb
+    image: ha-3d-print-finder/model-search-mcp:89d2ba6
     restart: unless-stopped
     user: "1000:1000"
     read_only: true

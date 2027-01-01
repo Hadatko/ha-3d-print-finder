@@ -6,6 +6,8 @@ Search several 3D model sites at once from the Home Assistant sidebar. Tick the 
 |---|---|
 | [Printables](https://www.printables.com) | Right away |
 | [MakerWorld](https://makerworld.com) | Right away |
+| [Creality Cloud](https://www.crealitycloud.com) | Right away |
+| [Sketchfab](https://sketchfab.com) | Right away. A general 3D site, so not every model is made for printing. |
 | [Thingiverse](https://www.thingiverse.com) | After you add a token, see [below](#thingiverse) |
 
 A result opens the model on its original site. The panel is in English, Czech and Slovak.
@@ -17,7 +19,7 @@ browser ── Home Assistant (this integration) ── model-search-mcp ── 
 ```
 
 - **This integration** adds the sidebar panel and passes searches on.
-- **[model-search-mcp](https://github.com/AdamCoulterOz/model-search-mcp)** by Adam Coulter does the searching. It runs as a separate container at a pinned version and is not modified.
+- **[model-search-mcp](https://github.com/AdamCoulterOz/model-search-mcp)** by Adam Coulter does the searching. It runs as a separate container at a pinned version. Until [Creality Cloud and Sketchfab](https://github.com/AdamCoulterOz/model-search-mcp/pull/5) are in the original, that version comes from a [fork](https://github.com/Hadatko/model-search-mcp/tree/add-sketchfab-creality-cloud).
 
 ## Roadmap
 
@@ -49,6 +51,15 @@ Without `BIND_ADDRESS` the service listens only on `127.0.0.1`.
 3. Go to **Settings → Devices & services → Add integration → 3D Print Finder**.
 4. Enter `http://<address of the machine>:8190/mcp` and the content of `search_token`.
 
+### Update
+
+```sh
+git pull
+cd deploy && docker compose up -d --build
+```
+
+Update the service together with the integration. An older service refuses a search that includes a site it does not know.
+
 ### Thingiverse
 
 Thingiverse needs a token from a [Thingiverse developer app](https://www.thingiverse.com/developers). The search service has its own sign-in page for it, which is reachable only from the machine it runs on. Open it through an SSH tunnel:
@@ -69,7 +80,7 @@ Then open <http://127.0.0.1:8191>, go to settings and paste the **App Token**. T
 
 ## Limits
 
-- MakerWorld and Printables have no documented public API. The search service uses the same interfaces as their websites, so a change on their side can break it.
+- MakerWorld, Printables and Creality Cloud have no documented public API. The search service uses the same interfaces as their websites, so a change on their side can break it.
 - Licences are shown as the site reports them. Check the original page before you sell or share anything.
 
 ## Development
