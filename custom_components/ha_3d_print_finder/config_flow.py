@@ -195,17 +195,22 @@ class SiteKeysFlow(OptionsFlow):
 
         try:
             account = (await client.async_key_accounts())[site]
-        except InvalidAuthError:
-            return self.async_abort(reason="invalid_auth")
-        except SearchServiceError:
-            return self.async_abort(reason="cannot_connect")
+        except SearchServiceError as err:
+            # After a failed save the form stays, so the same flow can go on
+            # once the service is back.
+            if not errors:
+                wrong_token = isinstance(err, InvalidAuthError)
+                return self.async_abort(
+                    reason="invalid_auth" if wrong_token else "cannot_connect"
+                )
+            account = None
 
         fields: dict[vol.Marker, Any] = {}
         if site in KEY_SITES_WITH_USER:
             fields[vol.Optional(CONF_USERNAME)] = TextSelector()
         # Optional, because a saved key can be removed without typing one.
         fields[vol.Optional(CONF_API_KEY)] = SECRET_FIELD
-        if account is not None:
+        if account is not None or (user_input or {}).get(CONF_REMOVE):
             fields[vol.Optional(CONF_REMOVE, default=False)] = BooleanSelector()
         return self.async_show_form(
             step_id=site,
@@ -252,5 +257,9 @@ async def _async_apply(
 
 
 def _stripped(user_input: dict[str, Any]) -> dict[str, str]:
-    """Drop spaces and line ends that come along when pasting."""
-    return {key: user_input[key].strip() for key in (CONF_URL, CONF_TOKEN)}
+    """Drop spaces, line ends and a last slash that come along when pasting."""
+    # The service knows /mcp but not /mcp/.
+    return {
+        CONF_URL: user_input[CONF_URL].strip().rstrip("/"),
+        CONF_TOKEN: user_input[CONF_TOKEN].strip(),
+    }

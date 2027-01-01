@@ -1,6 +1,6 @@
 """Opening a model file in OrcaSlicer."""
 
-from aiohttp import web
+from aiohttp import ClientPayloadError, web
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import (
@@ -62,6 +62,15 @@ async def test_ordinary_user_opens_a_file_without_a_login(
     assert response.status == 206
     assert await response.read() == FILE[6:]
     assert response.headers["Content-Range"] == f"bytes 6-{len(FILE) - 1}/{len(FILE)}"
+
+
+async def test_half_a_file_does_not_look_whole(
+    service: FakeService, hass_client_no_auth: ClientSessionGenerator
+) -> None:
+    service.cut_file = True
+    response = await (await hass_client_no_auth()).get(PATH)
+    with pytest.raises(ClientPayloadError):
+        await response.read()
 
 
 @pytest.mark.parametrize(

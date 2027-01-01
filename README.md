@@ -182,6 +182,15 @@ To remove everything:
 </details>
 
 <details>
+<summary><b>When the sites are asked</b></summary>
+
+<br>
+
+Only when you search, load more results, change a filter, or open a model's files. Nothing runs in the background and nothing is refreshed on a schedule, so results are as fresh as your last search.
+
+</details>
+
+<details>
 <summary><b>Security and privacy</b></summary>
 
 <br>

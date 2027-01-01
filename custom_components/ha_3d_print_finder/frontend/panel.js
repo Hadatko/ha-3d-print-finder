@@ -464,6 +464,11 @@ class PrintFinderPanel extends HTMLElement {
     this.#ui.more.hidden = false;
   }
 
+  #size(bytes) {
+    const [unit, value, maximumFractionDigits] = bytes < 1e6 ? ["kilobyte", Math.max(1, bytes / 1e3), 0] : ["megabyte", bytes / 1e6, 1];
+    return new Intl.NumberFormat(this.#hass.language, { style: "unit", unit, maximumFractionDigits }).format(value);
+  }
+
   #siteName(id) {
     return SITES.find((site) => site.id === id)?.name ?? id;
   }
@@ -581,7 +586,7 @@ class PrintFinderPanel extends HTMLElement {
       const list = (await this.#hass.callWS({ type: "ha_3d_print_finder/files", site: model.site, model: model.id })).files;
       files.append(
         ...list.map((file) => {
-          const size = file.size ? new Intl.NumberFormat(this.#hass.language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(Math.max(file.size / 1048576, 0.1)) : null;
+          const size = file.size ? this.#size(file.size) : null;
           const button = el("button", { type: "button" }, el("span", { textContent: file.name }), size && el("small", { textContent: size }));
           button.addEventListener("click", () => open(file));
           return button;

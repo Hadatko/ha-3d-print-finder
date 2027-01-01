@@ -109,6 +109,27 @@ async def test_refused_key_can_be_corrected(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
+@pytest.mark.parametrize("typed", [{"api_key": KEY}, {"remove": True}])
+async def test_form_stays_when_the_service_goes_away(
+    hass: HomeAssistant, entry: MockConfigEntry, service: FakeService, typed: dict
+) -> None:
+    service.accounts = {"thingiverse": "maker"}
+    form = await _open(hass, entry, "thingiverse")
+    configure = hass.config_entries.options.async_configure
+    good = dict(entry.data)
+    for change, error in (
+        ({"url": "http://127.0.0.1:1/mcp"}, "cannot_connect"),
+        ({"token": "old"}, "invalid_auth"),
+    ):
+        hass.config_entries.async_update_entry(entry, data=good | change)
+        result = await configure(form["flow_id"], typed)
+        assert result["errors"] == {"base": error}
+    hass.config_entries.async_update_entry(entry, data=good)
+    result = await configure(form["flow_id"], typed)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert len(service.sign_ins) == 1
+
+
 async def test_service_problems_end_the_flow(
     hass: HomeAssistant, entry: MockConfigEntry, service: FakeService
 ) -> None:

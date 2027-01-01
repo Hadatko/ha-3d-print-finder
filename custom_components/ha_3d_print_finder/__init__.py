@@ -11,6 +11,7 @@ from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
+    ConfigEntryError,
     ConfigEntryNotReady,
 )
 from homeassistant.helpers import config_validation as cv
@@ -23,6 +24,7 @@ from .client import (
     InvalidAuthError,
     SearchClient,
     SearchServiceError,
+    WrongServiceError,
 )
 from .const import DOMAIN
 from .http import OpenFileView
@@ -70,7 +72,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: PrintFinderConfigEntry) 
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="cannot_connect"
         ) from err
+    except WrongServiceError as err:
+        # Asking again will not turn it into the right one.
+        raise ConfigEntryError(
+            translation_domain=DOMAIN, translation_key="not_search_service"
+        ) from err
     except SearchServiceError as err:
+        # An error page, such as a proxy's 502 while the service starts.
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="not_search_service"
         ) from err

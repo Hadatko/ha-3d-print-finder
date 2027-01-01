@@ -48,6 +48,10 @@ class SearchServiceError(Exception):
     """The service answered with something we cannot use."""
 
 
+class WrongServiceError(SearchServiceError):
+    """A working service answered, but it is a different one."""
+
+
 class CannotConnectError(SearchServiceError):
     """The service could not be reached in time."""
 
@@ -93,7 +97,7 @@ class SearchClient:
         if not isinstance(tools, list) or not any(
             isinstance(tool, dict) and tool.get("name") == SEARCH_TOOL for tool in tools
         ):
-            raise SearchServiceError("The service does not offer model search")
+            raise WrongServiceError("The service does not offer model search")
 
     async def async_search(
         self,

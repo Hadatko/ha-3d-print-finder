@@ -22,7 +22,7 @@ async def _submit(hass: HomeAssistant, url: str, token: str):
 
 
 async def test_setup(hass: HomeAssistant, service: FakeService) -> None:
-    result = await _submit(hass, f" {service.url} ", f"{TOKEN}\n")
+    result = await _submit(hass, f" {service.url}/ ", f"{TOKEN}\n")
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"url": service.url, "token": TOKEN}
 

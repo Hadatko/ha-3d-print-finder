@@ -1,5 +1,6 @@
 """The sidebar panel, and the command it searches with."""
 
+from aiohttp import web
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import (
@@ -59,6 +60,18 @@ async def test_setup_retries_when_service_is_down(
     )
     await _setup(hass, entry)
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_setup_gives_up_only_on_a_different_service(
+    hass: HomeAssistant, entry: MockConfigEntry, service: FakeService
+) -> None:
+    service.override = web.Response(status=502, text="Bad gateway")
+    await _setup(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    service.override = None
+    service.tools = [{"name": "something_else"}]
+    await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
 
 
 async def test_setup_asks_for_a_new_token(

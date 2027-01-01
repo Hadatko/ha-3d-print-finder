@@ -35,6 +35,8 @@ class FakeService:
         self.opened: list[Any] = []
         # When set, sent instead of the file list or the address.
         self.file_answer: web.Response | None = None
+        # Ends the connection in the middle of a file.
+        self.cut_file = False
 
     async def handle(self, request: web.Request) -> web.Response:
         if request.headers.get("Authorization") != f"Bearer {self.token}":
@@ -65,7 +67,7 @@ class FakeService:
         self.sign_ins.append((request.method, site, body))
         return web.json_response({}, status=self.sign_in_status)
 
-    async def hand_over(self, request: web.Request) -> web.Response:
+    async def hand_over(self, request: web.Request) -> web.StreamResponse:
         if request.headers.get("Authorization") != f"Bearer {self.token}":
             return web.Response(status=401, text="Unauthorized")
         if self.file_answer is not None:
@@ -77,6 +79,12 @@ class FakeService:
             return web.json_response({"path": f"/open/{FILE_TOKEN}/cube.3mf"})
         if request.path != f"/open/{FILE_TOKEN}/cube.3mf":
             return web.json_response({"code": "not_found"}, status=404)
+        if self.cut_file:
+            part = web.StreamResponse(headers={"Content-Length": str(len(FILE))})
+            await part.prepare(request)
+            await part.write(FILE[:4])
+            request.transport.close()
+            return part
         start = int(request.headers.get("Range", "bytes=0-")[6:-1])
         headers = {"Content-Type": "text/html"}
         if start:
