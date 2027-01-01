@@ -19,6 +19,10 @@
     <td><img src="docs/images/results.png" alt="Search results in the Home Assistant panel"></td>
     <td><img src="docs/images/web.png" alt="The same search on the web page"></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/results-dark.png" alt="The Home Assistant panel in a dark theme"></td>
+    <td><img src="docs/images/web-dark.png" alt="The web page in a dark theme"></td>
+  </tr>
 </table>
 
 - **One search, one list.** Pictures, licences, likes and downloads from all the sites you tick. Sort by popularity or date, or keep only free models.
