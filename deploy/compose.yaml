@@ -13,8 +13,8 @@ services:
     # This is a fork with more sites and with saving of their keys. The original
     # is https://github.com/AdamCoulterOz/model-search-mcp
     build:
-      context: https://github.com/Hadatko/model-search-mcp.git#08917b22d2f1ac455fd7b7aecd7452c89b52f2c6
-    image: ha-3d-print-finder/model-search-mcp:08917b2
+      context: https://github.com/Hadatko/model-search-mcp.git#eadc0f6390d239215c5ba59b3cdde347d864e6a1
+    image: ha-3d-print-finder/model-search-mcp:eadc0f6
     restart: unless-stopped
     user: "1000:1000"
     read_only: true
