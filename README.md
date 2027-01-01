@@ -184,6 +184,7 @@ To remove it, delete the integration in **Settings → Devices & services**, the
 
 - Printables, MakerWorld and Creality Cloud have no documented public API. The service uses the same interfaces as their websites, so a change on their side can break it.
 - MyMiniFactory cannot sort by downloads or filter by price. "Free only" drops paid models after the search, so a page can hold fewer results.
+- Keys belong to you, and so do the rules you accepted for them. Read each site's API terms when you create a key.
 - Licences are shown as the site reports them. Check the original page before you sell or share anything.
 
 ## Troubleshooting
@@ -211,11 +212,11 @@ Before you open an [issue](https://github.com/Hadatko/ha-3d-print-finder/issues)
 
 ## Credits
 
-- **[model-search-mcp](https://github.com/AdamCoulterOz/model-search-mcp)** by Adam Coulter (MIT) does all the searching, and the web page is its work too. This project runs a [fork](https://github.com/Hadatko/model-search-mcp/tree/add-cults3d-myminifactory) that adds Creality Cloud, Sketchfab, Cults3D, MyMiniFactory and the saving of keys. The first two are [offered to the original](https://github.com/AdamCoulterOz/model-search-mcp/pull/5).
+- **[model-search-mcp](https://github.com/AdamCoulterOz/model-search-mcp)** by Adam Coulter (MIT) does all the searching, and the web page is its work too. This project runs a [fork](https://github.com/Hadatko/model-search-mcp/tree/add-cults3d-myminifactory) that adds Creality Cloud, Sketchfab, Cults3D, MyMiniFactory, the saving of keys, opening in OrcaSlicer and printing. The first two are [offered to the original](https://github.com/AdamCoulterOz/model-search-mcp/pull/5).
 - **[Caddy](https://github.com/caddyserver/caddy)** (Apache 2.0) guards the web page.
-- **[Bambuddy](https://github.com/maziggy/bambuddy)** (AGPL 3.0) slices the models and runs the printers. It is a separate program, used over its API; no code from it is included.
+- **[Bambuddy](https://github.com/maziggy/bambuddy)** (AGPL 3.0) slices the models and runs the printers. It is a separate program, used over its API; no code from it is included. Its slicer service is based on [orca-slicer-api](https://github.com/AFKFelix/orca-slicer-api) by AFKFelix (AGPL 3.0).
 - **[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer)** (AGPL 3.0) opens the models, and its link format is used here.
-- **[Home Assistant](https://www.home-assistant.io)** is the home of the panel.
+- **[Home Assistant](https://www.home-assistant.io)** (Apache 2.0) is the home of the panel.
 
 The models and pictures in the screenshots belong to their authors, who are named on the cards. This project is not affiliated with any of the model sites.
 
