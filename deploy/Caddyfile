@@ -14,7 +14,14 @@ https://{$SITE_ADDRESS}:8191 {
 	# A certificate from Caddy's own authority. Public ones are not issued for
 	# addresses inside a home network.
 	tls internal
-	basic_auth {
+	# OrcaSlicer downloads a file without the browser's password. The address it
+	# gets holds 32 random bytes, opens one file and expires after five minutes.
+	# Everything else, including asking for such an address, needs the password.
+	@locked not {
+		method GET
+		path_regexp ^/open/[A-Za-z0-9_-]{43}/[A-Za-z0-9_.-]+$
+	}
+	basic_auth @locked {
 		# One "name hash" per line. Without the file the container does not start.
 		import /run/secrets/web_users
 	}

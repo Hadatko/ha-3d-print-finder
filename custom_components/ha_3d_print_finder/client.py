@@ -7,8 +7,11 @@ MCP. Replacing the search backend means replacing this file.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from http import HTTPStatus
 import json
+import re
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -25,6 +28,13 @@ CHECK_TIMEOUT = aiohttp.ClientTimeout(total=10)
 # Saving a key makes the service try it on the site, with at most two requests
 # of up to 20 s each.
 KEY_TIMEOUT = aiohttp.ClientTimeout(total=45)
+
+# Fetching a model from its site takes the service up to two minutes, and only
+# then the first byte arrives.
+FILE_TIMEOUT = aiohttp.ClientTimeout(total=300, sock_read=130)
+
+# /open/<random token>/<file name>, the way the service builds it.
+OPEN_PATH = re.compile(r"/open/([\w-]{43})/([A-Za-z0-9_.-]{1,110})", re.ASCII)
 
 # A page of results is tens of kB. The cap keeps a wrong URL that streams
 # endless data from filling Home Assistant's memory.
@@ -56,6 +66,15 @@ class SiteUnavailableError(SearchServiceError):
 
 class KeysNotSupportedError(SearchServiceError):
     """The service is too old to take keys for this site."""
+
+
+class FileRefusedError(SearchServiceError):
+    """The file cannot be had. The code says why."""
+
+    def __init__(self, code: str) -> None:
+        """Keep the service's reason."""
+        super().__init__(f"The file is not available: {code}")
+        self.code = code
 
 
 class SearchClient:
@@ -135,6 +154,101 @@ class SearchClient:
     async def async_remove_key(self, site: str) -> None:
         """Make the service forget the key of a site."""
         await self._sign_in("DELETE", site)
+
+    async def async_files(self, site: str, model_id: str) -> list[dict[str, Any]]:
+        """Return the files of a model that a slicer can open."""
+        data = await self._json(
+            "GET", URL("files").with_query(site=site, id=model_id), SEARCH_TIMEOUT
+        )
+        files = data.get("files")
+        if not isinstance(files, list):
+            raise SearchServiceError("The service sent an unexpected file list")
+        return [
+            {
+                "id": item["id"],
+                "name": _text(item.get("name")) or item["id"],
+                "size": _count(item.get("size")),
+            }
+            for item in files
+            if isinstance(item, dict) and _text(item.get("id"))
+        ]
+
+    async def async_open(
+        self, site: str, model_id: str, file_id: str
+    ) -> tuple[str, str]:
+        """Ask for a short-lived address of one file. Returns its token and name."""
+        data = await self._json(
+            "POST",
+            URL("open"),
+            SEARCH_TIMEOUT,
+            {"site": site, "id": model_id, "file": file_id},
+        )
+        match = OPEN_PATH.fullmatch(_text(data.get("path")) or "")
+        if match is None:
+            raise SearchServiceError("The service sent an unexpected address")
+        return match[1], match[2]
+
+    @asynccontextmanager
+    async def async_file(
+        self, token: str, name: str, byte_range: str | None
+    ) -> AsyncIterator[aiohttp.ClientResponse]:
+        """Open the file behind a token from async_open for reading."""
+        path = f"/open/{token}/{name}"
+        # Both come from an address anybody can type.
+        if OPEN_PATH.fullmatch(path) is None:
+            raise FileRefusedError("not_found")
+        headers = {"Authorization": f"Bearer {self._token}"}
+        if byte_range:
+            headers["Range"] = byte_range
+        try:
+            async with self._session.get(
+                URL(self._url).join(URL(path[1:])),
+                headers=headers,
+                timeout=FILE_TIMEOUT,
+                allow_redirects=False,
+            ) as response:
+                if response.status not in (HTTPStatus.OK, HTTPStatus.PARTIAL_CONTENT):
+                    raise FileRefusedError("not_found")
+                yield response
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise CannotConnectError("The service could not be reached") from err
+
+    async def _json(
+        self,
+        method: str,
+        path: URL,
+        limit: aiohttp.ClientTimeout,
+        body: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        """Call one of the service's own addresses next to /mcp."""
+        try:
+            async with self._session.request(
+                method,
+                URL(self._url).join(path),
+                json=body,
+                headers={"Authorization": f"Bearer {self._token}"},
+                timeout=limit,
+                allow_redirects=False,
+            ) as response:
+                status = response.status
+                text = await _read_limited(response)
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise CannotConnectError("The service could not be reached") from err
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        code = _text(data.get("code")) if isinstance(data, dict) else None
+        # A site that wants a sign-in also answers 401, but with a reason. Only
+        # a 401 without one is about our own token.
+        if status in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN) and code is None:
+            raise InvalidAuthError("The access token was refused")
+        if code is not None:
+            raise FileRefusedError(code)
+        if status != HTTPStatus.OK or not isinstance(data, dict):
+            # Also an older service, which answers 404 without a reason.
+            raise SearchServiceError(f"The service answered {status}")
+        return data
 
     async def _sign_in(
         self, method: str, site: str, body: dict[str, str] | None = None

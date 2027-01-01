@@ -11,11 +11,14 @@ Search several 3D model sites at once, from the Home Assistant sidebar or from a
 - Works on a phone, in light and dark themes, in English, Czech and Slovak.
 - [Works without Home Assistant](#use-it-without-home-assistant) too.
 
-A result opens the model on its original site. Sending models to a printer is [planned](#roadmap), not done.
+- **Open in OrcaSlicer** with one click, from the panel and from the web page. [Details](#open-in-orcaslicer)
+- **Print** on a Bambu Lab printer from the web page, through Bambuddy. [Details](#print-from-the-web-page)
+
+A result opens the model on its original site. That is also the place to thank its author with a like or a boost: those belong to your own account there, so this project only takes you to the page and never gives them for you.
 
 ## Contents
 
-[Sites](#sites) · [How it works](#how-it-works) · [Install](#install) · [Keys](#keys-for-sites) · [Without Home Assistant](#use-it-without-home-assistant) · [Update and remove](#update-and-remove) · [Security](#security-and-privacy) · [Limits](#limits) · [Troubleshooting](#troubleshooting) · [Credits](#credits)
+[Sites](#sites) · [How it works](#how-it-works) · [Install](#install) · [Keys](#keys-for-sites) · [Without Home Assistant](#use-it-without-home-assistant) · [OrcaSlicer](#open-in-orcaslicer) · [Printing](#print-from-the-web-page) · [Update and remove](#update-and-remove) · [Security](#security-and-privacy) · [Limits](#limits) · [Troubleshooting](#troubleshooting) · [Credits](#credits)
 
 ## Sites
 
@@ -41,6 +44,7 @@ flowchart LR
     B -- access token --> C[Search service<br>model-search-mcp]
     A2[Browser without<br>Home Assistant] -- HTTPS and password --> W[Caddy<br>optional] --> C
     C --> D[Model sites]
+    C -. optional .-> E[Bambuddy] --> F[Bambu Lab printer]
 ```
 
 - **The integration** adds the sidebar panel and passes searches on. It polls nothing: a request leaves only when you search.
@@ -121,6 +125,39 @@ Open `https://192.168.1.10:8191`. The browser warns once about the certificate, 
 
 Everyone who knows the password shares the saved models and the keys.
 
+## Open in OrcaSlicer
+
+[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) has to be installed on the computer where you click, and registered for `orcaslicer://` links. The Linux Flatpak does that by itself. Elsewhere look for *Associate web links to OrcaSlicer* in its preferences.
+
+| Site | Files go to OrcaSlicer |
+|---|---|
+| MakerWorld | After signing in with your Bambu account on the [web page](#use-it-without-home-assistant), in its settings |
+| Thingiverse | After adding the App Token |
+| Printables | No. It hands files only to a browser that passed its bot check. Open the model on its website |
+| Creality Cloud, Sketchfab, Cults3D, MyMiniFactory | No. They give files only on their websites |
+
+![Choosing a file to open in OrcaSlicer](docs/images/orca.png)
+
+OrcaSlicer downloads the file itself, without your login. It gets an address with a long random part that opens that one file for five minutes.
+
+If the address is HTTPS, OrcaSlicer has to trust its certificate. That is the case for a Home Assistant with a public certificate. With the password gate from this project, add `deploy/web_data/caddy/pki/authorities/local/root.crt` to the trusted certificates of that computer.
+
+## Print from the web page
+
+The web page can slice an STL or 3MF and put it in the queue of a Bambu Lab printer. A separate program, [Bambuddy](https://github.com/maziggy/bambuddy), does the slicing and talks to the printer.
+
+1. Install Bambuddy and its slicer service by [its own guide](https://github.com/maziggy/bambuddy#readme) and add your printer there. Bambuddy needs the printer in **Developer Mode**, which disconnects it from Bambu Cloud and the Bambu Handy app. Decide whether you want that first.
+2. In Bambuddy, create an API key that can read status, manage the library and queue prints, and nothing else.
+3. On the web page open the settings and enter Bambuddy's address and the key under **Printing**.
+
+![Time and filament are shown before the print is confirmed](docs/images/print.png)
+
+Then **Print** appears next to model files, and **Print a file** at the top takes a file from your computer. You choose the printer, quality and filament, and see the time and the filament needed. Nothing prints until you confirm that the plate is empty.
+
+- It was tested up to Bambuddy's queue. It has **not** been tried with a real printer yet.
+- A model with several filaments is only placed in Bambuddy's library. Choose the filaments and print it there.
+- Everyone who knows the password of the web page can print. AI assistants connected to the search service cannot.
+
 ## Update and remove
 
 Update the service together with the integration. An older service refuses a search that includes a site it does not know.
@@ -136,7 +173,9 @@ To remove it, delete the integration in **Settings → Devices & services**, the
 
 - The access token stays in Home Assistant. The browser never gets it.
 - Site keys are kept only by the search service, in a file readable by its user alone. They can be replaced or removed, but not read back.
-- Every signed-in Home Assistant user can search. Only administrators can change keys.
+- Every signed-in Home Assistant user can search and open files in OrcaSlicer. Only administrators can change keys.
+- A file address for OrcaSlicer works without a login for five minutes. Whoever gets it in that time can download that one file, and nothing else.
+- The Bambuddy key is kept the same way as the site keys.
 - Port 8190 is plain HTTP protected by the token, and keys travel over it when you save them. Keep it in your home network and do not forward it to the internet.
 - Search words go to the sites you ticked. Preview pictures load from the sites' servers straight into your browser, so those servers see its IP address.
 - Both containers run without root, with a read-only file system and no extra privileges.
@@ -156,6 +195,8 @@ To remove it, delete the integration in **Settings → Devices & services**, the
 | It is not the search service | The address has to end with `/mcp` |
 | A site needs a key | See [Keys for sites](#keys-for-sites) |
 | A site did not let the request through | The site's bot check. Try later, or untick it |
+| OrcaSlicer does not open | It has to be installed on the same computer and registered for `orcaslicer://` links |
+| OrcaSlicer opens but the download fails | It has to reach the same address as your browser and trust its certificate |
 | The search service is too old for this | [Update](#update-and-remove) it |
 
 Before you open an [issue](https://github.com/Hadatko/ha-3d-print-finder/issues), download the diagnostics from the menu of the integration. They hold no address, token, key or account name.
@@ -163,14 +204,17 @@ Before you open an [issue](https://github.com/Hadatko/ha-3d-print-finder/issues)
 ## Roadmap
 
 - [x] Search in Home Assistant and in a plain browser
-- [ ] Send a model to [Bambuddy](https://github.com/maziggy/bambuddy)
-- [ ] Slice, preview, and print after confirmation
+- [x] Open a model in OrcaSlicer
+- [x] Slice and print from the web page through Bambuddy
+- [ ] Try it with a real printer
+- [ ] Print from the Home Assistant panel, for administrators
 
 ## Credits
 
 - **[model-search-mcp](https://github.com/AdamCoulterOz/model-search-mcp)** by Adam Coulter (MIT) does all the searching, and the web page is its work too. This project runs a [fork](https://github.com/Hadatko/model-search-mcp/tree/add-cults3d-myminifactory) that adds Creality Cloud, Sketchfab, Cults3D, MyMiniFactory and the saving of keys. The first two are [offered to the original](https://github.com/AdamCoulterOz/model-search-mcp/pull/5).
 - **[Caddy](https://github.com/caddyserver/caddy)** (Apache 2.0) guards the web page.
-- **[Bambuddy](https://github.com/maziggy/bambuddy)** (AGPL 3.0) is the planned way to the printer. Nothing from it is used yet.
+- **[Bambuddy](https://github.com/maziggy/bambuddy)** (AGPL 3.0) slices the models and runs the printers. It is a separate program, used over its API; no code from it is included.
+- **[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer)** (AGPL 3.0) opens the models, and its link format is used here.
 - **[Home Assistant](https://www.home-assistant.io)** is the home of the panel.
 
 The models and pictures in the screenshots belong to their authors, who are named on the cards. This project is not affiliated with any of the model sites.

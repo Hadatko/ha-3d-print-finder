@@ -25,6 +25,7 @@ from .client import (
     SearchServiceError,
 )
 from .const import DOMAIN
+from .http import OpenFileView
 from .websocket import async_register_commands
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -39,7 +40,7 @@ type PrintFinderConfigEntry = ConfigEntry[SearchClient]
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register what Home Assistant cannot unregister again.
 
-    Static paths and WebSocket commands stay for the whole run, so they belong
+    Static paths, views and WebSocket commands stay for the whole run, so they belong
     here. In async_setup_entry a reload would register them twice.
     """
     await hass.http.async_register_static_paths(
@@ -50,6 +51,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         ]
     )
     async_register_commands(hass)
+    hass.http.register_view(OpenFileView)
     return True
 
 

@@ -12,6 +12,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.ha_3d_print_finder.const import DOMAIN
 
 TOKEN = "test-token"
+FILE_TOKEN = "t" * 43
+FILE = b"solid cube"
 
 
 class FakeService:
@@ -29,6 +31,10 @@ class FakeService:
         self.accounts: dict[str, str] = {}
         self.sign_ins: list[tuple[str, str, Any]] = []
         self.sign_in_status = 200
+        self.files: list[Any] = []
+        self.opened: list[Any] = []
+        # When set, sent instead of the file list or the address.
+        self.file_answer: web.Response | None = None
 
     async def handle(self, request: web.Request) -> web.Response:
         if request.headers.get("Authorization") != f"Bearer {self.token}":
@@ -59,6 +65,26 @@ class FakeService:
         self.sign_ins.append((request.method, site, body))
         return web.json_response({}, status=self.sign_in_status)
 
+    async def hand_over(self, request: web.Request) -> web.Response:
+        if request.headers.get("Authorization") != f"Bearer {self.token}":
+            return web.Response(status=401, text="Unauthorized")
+        if self.file_answer is not None:
+            return self.file_answer
+        if request.path == "/files":
+            return web.json_response({"files": self.files})
+        if request.method == "POST":
+            self.opened.append(await request.json())
+            return web.json_response({"path": f"/open/{FILE_TOKEN}/cube.3mf"})
+        if request.path != f"/open/{FILE_TOKEN}/cube.3mf":
+            return web.json_response({"code": "not_found"}, status=404)
+        start = int(request.headers.get("Range", "bytes=0-")[6:-1])
+        headers = {"Content-Type": "text/html"}
+        if start:
+            headers["Content-Range"] = f"bytes {start}-{len(FILE) - 1}/{len(FILE)}"
+        return web.Response(
+            body=FILE[start:], status=206 if start else 200, headers=headers
+        )
+
 
 @pytest.fixture(autouse=True)
 def _custom_integrations(enable_custom_integrations: None) -> None:
@@ -81,6 +107,9 @@ async def service(socket_enabled: None) -> AsyncIterator[FakeService]:
     app = web.Application()
     app.router.add_post("/mcp", fake.handle)
     app.router.add_route("*", "/sign-in/{site}", fake.sign_in)
+    app.router.add_get("/files", fake.hand_over)
+    app.router.add_post("/open", fake.hand_over)
+    app.router.add_get("/open/{tail:.*}", fake.hand_over)
     async with TestServer(app) as server:
         fake.url = str(server.make_url("/mcp"))
         yield fake

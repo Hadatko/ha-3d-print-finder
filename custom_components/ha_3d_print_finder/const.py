@@ -27,9 +27,14 @@ KEY_SITES: Final[dict[str, str]] = {
 # The key of these sites works only together with the account's user name.
 KEY_SITES_WITH_USER: Final = frozenset({"cults3d"})
 
+# Sites that hand model files to another program, once an administrator has
+# signed in or added a key. The others give files only on their own website.
+FILE_SITES: Final = ("makerworld", "thingiverse")
+
 # Results per site, not per page: seven sites give up to 84 cards.
 RESULTS_PER_SITE: Final = 12
 
 MAX_QUERY_LENGTH: Final = 200
+MAX_ID_LENGTH: Final = 100
 # Cursors hold one short offset per site. This only stops absurd input.
 MAX_CURSOR_LENGTH: Final = 2000
