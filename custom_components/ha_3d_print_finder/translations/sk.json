@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Pripojenie vyhľadávacej služby",
+        "description": "Zadajte adresu služby model-search-mcp a jej prístupový token.",
+        "data": {
+          "url": "Adresa",
+          "token": "Prístupový token"
+        },
+        "data_description": {
+          "url": "Napríklad http://192.168.1.10:8190/mcp",
+          "token": "Obsah súboru s tokenom, ktorý vznikol pri inštalácii služby."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nový prístupový token",
+        "description": "Vyhľadávacia služba odmietla uložený token. Zadajte aktuálny.",
+        "data": {
+          "token": "Prístupový token"
+        },
+        "data_description": {
+          "token": "Obsah súboru s tokenom, ktorý vznikol pri inštalácii služby."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Zadajte celú adresu, ktorá začína http:// alebo https://.",
+      "invalid_auth": "Služba tento token odmietla.",
+      "cannot_connect": "Služba nie je dostupná. Skontrolujte adresu a či beží.",
+      "not_search_service": "Na adrese niečo odpovedá, ale nie je to vyhľadávacia služba. Skontrolujte, že adresa končí /mcp.",
+      "unknown": "Neočakávaná chyba. Podrobnosti sú v protokole Home Assistanta."
+    },
+    "abort": {
+      "reauth_successful": "Nový token je uložený."
+    }
+  }
+}

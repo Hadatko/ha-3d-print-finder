@@ -1,0 +1,6 @@
+# Pins the Home Assistant release the tests run against.
+pytest-homeassistant-custom-component==0.13.375
+ruff==0.17.8
+# The test plugin patches this library but does not pin it, and newer releases
+# dropped what it patches. This is the version of the same Home Assistant release.
+habluetooth==7.1.2

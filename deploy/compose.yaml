@@ -1,0 +1,43 @@
+# The search service for 3D Print Finder.
+#
+# It can run on any machine Home Assistant can reach. Read the README first:
+# the access token has to exist before the first start.
+name: ha-3d-print-finder
+
+services:
+  search:
+    # The project publishes no image, so it is built from its source. The commit
+    # is pinned because the service has no releases and talks to undocumented
+    # site APIs: an update should be a decision, tested against this integration.
+    build:
+      context: https://github.com/AdamCoulterOz/model-search-mcp.git#0910ecbc4bdca92d3e3576e2e5462a08b2db450c
+    image: ha-3d-print-finder/model-search-mcp:0910ecb
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MCP_BEARER_FILE: /run/secrets/search_token
+      # Shown on the sign-in page and used for the Thingiverse callback.
+      MODEL_SEARCH_WEB_URL: http://127.0.0.1:8191
+    ports:
+      # Home Assistant connects here. Every request needs the token, but the
+      # traffic is plain HTTP, so keep it inside the home network.
+      # Set BIND_ADDRESS to this machine's LAN address when Home Assistant runs
+      # somewhere else.
+      - "${BIND_ADDRESS:-127.0.0.1}:8190:3000"
+      # The service's own sign-in page. It has NO login, and whoever opens it can
+      # use the accounts saved in it. Never publish it beyond 127.0.0.1.
+      - "127.0.0.1:8191:3001"
+    volumes:
+      # Saved site sign-ins and caches. A folder rather than a named volume: the
+      # image has no /state, so Docker would create the volume as root and the
+      # service, which runs as user 1000, could not write to it.
+      - ./state:/state
+    secrets:
+      - search_token
+
+secrets:
+  search_token:
+    file: ./search_token

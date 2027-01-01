@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+# The access token of the search service.
+deploy/search_token
+# Saved site sign-ins and caches.
+deploy/state/
+deploy/.env

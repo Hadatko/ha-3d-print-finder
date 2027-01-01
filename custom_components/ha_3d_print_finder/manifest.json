@@ -1,0 +1,13 @@
+{
+  "domain": "ha_3d_print_finder",
+  "name": "3D Print Finder",
+  "codeowners": ["@Hadatko"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/Hadatko/ha-3d-print-finder",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Hadatko/ha-3d-print-finder/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
