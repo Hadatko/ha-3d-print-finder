@@ -25,7 +25,8 @@
   </tr>
 </table>
 
-- **One search, one list.** Pictures, licences, likes and downloads from all the sites you tick. Sort by popularity or date, or keep only free models.
+- **One search, one list.** Pictures, licences, likes and downloads from all the sites you tick.
+- **Filters.** Choose the sites, show free models only, and sort by best match, popularity or date. Your choice is remembered.
 - **Open in OrcaSlicer** with one click.
 - **Print on a Bambu Lab printer** from the web page, through Bambuddy.
 - **Phone and computer**, light and dark. The panel speaks English, Czech and Slovak.
